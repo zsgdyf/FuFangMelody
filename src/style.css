@@ -1,0 +1,680 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+:root {
+  /* 调色盘与高级暗黑霓虹色彩系统 */
+  --bg-primary: #08090e;
+  --bg-secondary: #10121b;
+  --bg-tertiary: #171926;
+  --bg-card: rgba(22, 25, 38, 0.76);
+  --bg-card-hover: rgba(30, 34, 52, 0.88);
+  
+  --border-color: rgba(255, 255, 255, 0.09);
+  --border-glow: rgba(6, 182, 212, 0.4);
+
+  /* 主题发光配色 */
+  --accent-cyan: #06b6d4;
+  --accent-blue: #3b82f6;
+  --accent-purple: #8b5cf6;
+  --accent-gold: #f59e0b;
+  --accent-green: #10b981;
+
+  /* 状态指示 */
+  --pitch-perfect: #10b981;
+  --pitch-slight: #f59e0b;
+  --pitch-wrong: #ef4444;
+
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-primary);
+  background-image: 
+    radial-gradient(at 10% 10%, rgba(59, 130, 246, 0.15) 0px, transparent 55%),
+    radial-gradient(at 90% 20%, rgba(139, 92, 246, 0.15) 0px, transparent 55%),
+    radial-gradient(at 50% 90%, rgba(6, 182, 212, 0.12) 0px, transparent 65%);
+  background-attachment: fixed;
+  color: #f8fafc;
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ================= 1. 全局玻璃拟态容器与排版 ================= */
+.glass-panel {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  padding: 24px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.glass-panel:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #e879f9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ================= 2. 导航栏布局与响应式 ================= */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(8, 9, 14, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.header-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand-section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #06b6d4, #4f46e5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(6, 182, 212, 0.4);
+  flex-shrink: 0;
+}
+
+.brand-titles h1 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.brand-titles p {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ================= 3. 按钮与交互控件 ================= */
+.btn-primary {
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 18px rgba(99, 102, 241, 0.4);
+  transition: all 0.22s ease;
+  white-space: nowrap;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(99, 102, 241, 0.6);
+  background: linear-gradient(135deg, #60a5fa, #818cf8);
+}
+
+.btn-primary.recording {
+  background: linear-gradient(135deg, #ef4444, #f43f5e);
+  box-shadow: 0 0 25px rgba(239, 68, 68, 0.6);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  border: 1px solid var(--border-color);
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-weight: 500;
+  font-size: 0.84rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.custom-select {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid var(--border-color);
+  color: #e2e8f0;
+  padding: 9px 14px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.custom-select:focus {
+  border-color: var(--accent-cyan);
+}
+
+.mode-switch {
+  display: inline-flex;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.mode-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  padding: 6px 14px;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.mode-btn.active {
+  background: var(--accent-cyan);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(6, 182, 212, 0.4);
+}
+
+/* ================= 4. 徽章规范 ================= */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.badge-cyan {
+  background: rgba(6, 182, 212, 0.15);
+  color: #22d3ee;
+  border: 1px solid rgba(6, 182, 212, 0.35);
+}
+
+.badge-purple {
+  background: rgba(139, 92, 246, 0.15);
+  color: #c084fc;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+
+.badge-green {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+/* ================= 5. 主内容区域布局 ================= */
+.main-content {
+  max-width: 1280px;
+  margin: 24px auto;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* 顶部状态卡片 Grid (4列自适应) */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+}
+
+.stat-label {
+  font-size: 0.78rem;
+  color: #94a3b8;
+}
+
+.stat-value {
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-top: 4px;
+}
+
+/* ================= 6. 五线谱与横向简谱流水条样式 ================= */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.panel-title-area h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin-top: 6px;
+}
+
+.panel-title-area p {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.osmd-container {
+  background: #fcfdfe;
+  border-radius: 16px;
+  padding: 24px;
+  overflow-x: auto;
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.08);
+  min-height: 240px;
+}
+
+/* 横向弹性滑动简谱条 (解决原本截图中变成竖条的问题！) */
+.jianpu-strip-wrapper {
+  margin-top: 20px;
+}
+
+.jianpu-strip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.jianpu-strip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 4px 14px 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.jianpu-item {
+  flex: 0 0 auto;
+  min-width: 68px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--border-color);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  user-select: none;
+}
+
+.jianpu-item:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(30, 41, 59, 0.7);
+}
+
+.jianpu-item.active {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(59, 130, 246, 0.35));
+  border-color: #06b6d4;
+  box-shadow: 0 0 20px rgba(6, 182, 212, 0.35);
+  transform: scale(1.06);
+}
+
+.jianpu-item.passed {
+  background: rgba(15, 23, 42, 0.4);
+  border-color: rgba(16, 185, 129, 0.35);
+  opacity: 0.75;
+}
+
+.jianpu-item .idx {
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.jianpu-item .jp {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin: 4px 0;
+  color: #f8fafc;
+}
+
+.jianpu-item.active .jp {
+  color: #fde047;
+}
+
+.jianpu-item .note-name {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.jianpu-item.active .note-name {
+  color: #67e8f9;
+  font-weight: 700;
+}
+
+/* ================= 7. 测音仪表盘布局 (3列卡片比对) ================= */
+.pitch-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.pitch-card {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.pitch-card.active-glow {
+  border-color: rgba(16, 185, 129, 0.5);
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.2);
+}
+
+.pitch-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.pitch-main-display {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.pitch-note-huge {
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.pitch-jianpu-medium {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #fde047;
+}
+
+/* 音分调调音指针进度条 */
+.tuner-gauge-wrapper {
+  margin-top: 14px;
+}
+
+.tuner-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.tuner-bar {
+  position: relative;
+  height: 24px;
+  background: #090d16;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.tuner-safe-zone {
+  position: absolute;
+  left: 35%;
+  width: 30%;
+  height: 100%;
+  background: rgba(16, 185, 129, 0.16);
+  border-left: 1px solid rgba(16, 185, 129, 0.4);
+  border-right: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.tuner-center-line {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #10b981;
+}
+
+.tuner-pointer {
+  position: absolute;
+  width: 14px;
+  height: 18px;
+  border-radius: 7px;
+  transform: translateX(-50%);
+  transition: left 0.1s linear, background-color 0.2s ease;
+}
+
+/* ================= 8. 互动 88/精细虚拟钢琴键盘 (白键一排黑键层叠) ================= */
+.piano-keyboard-wrapper {
+  position: relative;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.piano-keys-track {
+  display: inline-flex;
+  position: relative;
+  user-select: none;
+  background: #000;
+  border-radius: 0 0 16px 16px;
+  padding-bottom: 2px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+}
+
+.white-key {
+  position: relative;
+  width: 44px;
+  height: 176px;
+  background: linear-gradient(180deg, #f1f5f9 0%, #ffffff 100%);
+  border-right: 1px solid #cbd5e1;
+  border-bottom: 2px solid #94a3b8;
+  border-radius: 0 0 8px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 10px;
+  transition: background 0.1s ease, transform 0.08s ease;
+  flex-shrink: 0;
+}
+
+.white-key:hover {
+  background: linear-gradient(180deg, #e2e8f0 0%, #f8fafc 100%);
+}
+
+.white-key:active {
+  transform: translateY(2px);
+}
+
+.white-key.is-target {
+  background: linear-gradient(180deg, #cffafe 0%, #a5f3fc 100%) !important;
+  box-shadow: inset 0 0 15px rgba(6, 182, 212, 0.6);
+}
+
+.white-key.is-detected {
+  background: linear-gradient(180deg, #a7f3d0 0%, #34d399 100%) !important;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.8);
+}
+
+.white-key-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.black-keys-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 110px;
+  pointer-events: none;
+}
+
+.black-key {
+  position: absolute;
+  width: 28px;
+  height: 110px;
+  background: linear-gradient(180deg, #1e293b 0%, #020617 100%);
+  border: 1px solid #334155;
+  border-radius: 0 0 6px 6px;
+  cursor: pointer;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 8px;
+  z-index: 10;
+  transition: all 0.1s ease;
+}
+
+.black-key:hover {
+  background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
+}
+
+.black-key.is-target {
+  background: linear-gradient(180deg, #164e63 0%, #0891b2 100%) !important;
+  border-color: #22d3ee;
+}
+
+.black-key.is-detected {
+  background: linear-gradient(180deg, #065f46 0%, #10b981 100%) !important;
+  border-color: #34d399;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.8);
+}
+
+.black-key-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+/* ================= 9. 移动端与自适应断点 (@media 移动端完美适配) ================= */
+@media (max-width: 900px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .pitch-comparison-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .header-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 14px 16px;
+  }
+
+  .header-controls {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .brand-titles h1 {
+    font-size: 1.1rem;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .main-content {
+    padding: 0 14px;
+    margin: 16px auto;
+  }
+
+  .glass-panel {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  /* 移动端下触控按钮尺寸适当加大，防止手指点错 */
+  .btn-primary, .btn-secondary {
+    padding: 10px 14px;
+    font-size: 0.82rem;
+  }
+
+  .white-key {
+    width: 38px;
+    height: 154px;
+  }
+
+  .black-key {
+    width: 24px;
+    height: 96px;
+  }
+}
