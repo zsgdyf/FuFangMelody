@@ -5,6 +5,9 @@ import { PRESET_SCORES, type ScoreNoteItem } from './utils/sampleScores'
 import { parseSheetMusicFile } from './utils/omrImageParser'
 import { usePitchDetector } from './composables/usePitchDetector'
 import { isPitchMatch } from './utils/musicTheory'
+import AppHeader from './components/AppHeader.vue'
+import AppAlerts from './components/AppAlerts.vue'
+import PracticeStatsGrid from './components/PracticeStatsGrid.vue'
 import SheetMusicViewer from './components/SheetMusicViewer.vue'
 import PitchTunerGauge from './components/PitchTunerGauge.vue'
 import VirtualPianoKeyboard from './components/VirtualPianoKeyboard.vue'
@@ -177,150 +180,36 @@ function toggleMicrophone() {
 
 <template>
   <div style="min-height: 100vh; padding-bottom: 60px;">
-    <!-- 顶部极感导航栏（支持移动端折叠响应式） -->
-    <header class="app-header">
-      <div class="header-inner">
-        <div class="brand-section">
-          <div class="brand-logo">♪</div>
-          <div class="brand-titles">
-            <h1><span class="gradient-text">PianoOMR</span> · 钢琴五线谱读谱 & 音准比对系统</h1>
-            <p>五线谱图片读谱 · 简谱智能双向对准 · 麦克风音频跟练检测</p>
-          </div>
-        </div>
+    <!-- 顶部极感导航栏组件 -->
+    <AppHeader
+      v-model:mode="mode"
+      :selected-score-id="selectedScoreId"
+      :is-listening="isListening"
+      @select-score="onScoreSelectChange"
+      @file-upload="handleFileUpload"
+      @toggle-microphone="toggleMicrophone"
+    />
 
-        <!-- 顶部操作栏 -->
-        <div class="header-controls">
-          <!-- 上传五线谱图片或 XML -->
-          <label class="btn-secondary">
-            <span>上传五线谱图片/XML</span>
-            <input
-              type="file"
-              accept="image/*,.xml,.musicxml,.mxl"
-              @change="handleFileUpload"
-              style="display: none;"
-            />
-          </label>
-
-          <!-- 名曲选择单 -->
-          <select
-            :value="selectedScoreId"
-            @change="onScoreSelectChange"
-            class="custom-select"
-          >
-            <option
-              v-for="score in PRESET_SCORES"
-              :key="score.id"
-              :value="score.id"
-            >
-              {{ score.title }} ({{ score.difficulty }})
-            </option>
-            <option v-if="selectedScoreId === 'custom'" value="custom">
-              来自用户上传的自选乐谱
-            </option>
-          </select>
-
-          <!-- 练习模式切换 -->
-          <div class="mode-switch">
-            <button
-              @click="mode = 'practice'"
-              class="mode-btn"
-              :class="{ 'active': mode === 'practice' }"
-            >
-              跟练通关
-            </button>
-            <button
-              @click="mode = 'free'"
-              class="mode-btn"
-              :class="{ 'active': mode === 'free' }"
-            >
-              自由评测
-            </button>
-          </div>
-
-          <!-- 麦克风按钮 -->
-          <button
-            @click="toggleMicrophone"
-            class="btn-primary"
-            :class="{ 'recording': isListening }"
-          >
-            <span
-              style="width: 10px; height: 10px; border-radius: 50%; display: inline-block;"
-              :style="{ backgroundColor: isListening ? '#fff' : '#cbd5e1' }"
-            ></span>
-            <span>{{ isListening ? '麦克风监测中... [关闭]' : '开启麦克风听音' }}</span>
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <!-- 弹窗通知 -->
-    <div
-      v-if="notificationMessage"
-      style="max-width: 720px; margin: 16px auto; padding: 12px 20px; border-radius: 14px; background: rgba(6, 182, 212, 0.95); color: #fff; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 10px 30px rgba(6,182,212,0.4);"
-    >
-      <span>{{ notificationMessage }}</span>
-      <button @click="notificationMessage = null" style="background: transparent; border: none; color: #fff; cursor: pointer; font-size: 1.2rem;">×</button>
-    </div>
-
-    <!-- 错误警告 -->
-    <div
-      v-if="errorMessage"
-      style="max-width: 720px; margin: 16px auto; padding: 12px 20px; border-radius: 14px; background: rgba(239, 68, 68, 0.95); color: #fff; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 10px 30px rgba(239,68,68,0.4);"
-    >
-      <span>{{ errorMessage }}</span>
-      <button @click="errorMessage = null" style="background: transparent; border: none; color: #fff; cursor: pointer; font-size: 1.2rem;">×</button>
-    </div>
+    <!-- 弹窗通知与错误提示组件 -->
+    <AppAlerts
+      :notification-message="notificationMessage"
+      :error-message="errorMessage"
+      @close-notification="notificationMessage = null"
+      @close-error="errorMessage = null"
+    />
 
     <!-- 主交互工作区：全自适应现代 Grid 布局 -->
     <main class="main-content">
-      <!-- 统计指标四卡片 -->
-      <div class="stats-grid">
-        <div class="glass-panel stat-card">
-          <div>
-            <div class="stat-label">运行模式</div>
-            <div class="stat-value">{{ mode === 'practice' ? '自动跟进挑战' : '自由听音分析' }}</div>
-          </div>
-          <span class="badge badge-cyan">{{ mode === 'practice' ? '跟进' : '自由' }}</span>
-        </div>
-
-        <div class="glass-panel stat-card">
-          <div>
-            <div class="stat-label">当前连击 (COMBO)</div>
-            <div class="stat-value font-mono" style="color: #f59e0b;">
-              {{ comboCount }} <span style="font-size: 0.8rem; color: #94a3b8; font-weight: 400;">/ 最佳 {{ maxCombo }}</span>
-            </div>
-          </div>
-          <span class="badge badge-purple">COMBO</span>
-        </div>
-
-        <div class="glass-panel stat-card">
-          <div>
-            <div class="stat-label">乐谱完成进度</div>
-            <div class="stat-value font-mono" style="color: #38bdf8;">
-              {{ Math.min(100, Math.round(((currentNoteIndex + (isScoreCompleted ? 1 : 0)) / activeNotesSequence.length) * 100)) }}%
-            </div>
-          </div>
-          <div style="font-size: 0.8rem; color: #94a3b8; font-family: monospace;">
-            音序 {{ currentNoteIndex + 1 }} / {{ activeNotesSequence.length }}
-          </div>
-        </div>
-
-        <div class="glass-panel stat-card">
-          <div>
-            <div class="stat-label">进度控制</div>
-            <div style="margin-top: 6px;">
-              <button
-                @click="resetProgress"
-                class="btn-secondary"
-                style="padding: 6px 12px; font-size: 0.78rem;"
-              >
-                从头重来
-              </button>
-            </div>
-          </div>
-          <span v-if="isScoreCompleted" class="badge badge-green">完整通过</span>
-        </div>
-      </div>
+      <!-- 统计指标四卡片组件 -->
+      <PracticeStatsGrid
+        :mode="mode"
+        :combo-count="comboCount"
+        :max-combo="maxCombo"
+        :current-note-index="currentNoteIndex"
+        :total-notes="activeNotesSequence.length"
+        :is-score-completed="isScoreCompleted"
+        @reset-progress="resetProgress"
+      />
 
       <!-- 1. 五线谱与横向简谱流水轴 -->
       <SheetMusicViewer

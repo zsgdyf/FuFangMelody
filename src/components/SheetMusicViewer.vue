@@ -167,12 +167,19 @@ function handleNoteClick(idx: number, midi: number) {
   scrollToActiveStripItem(idx)
 }
 
-// 让选中的简谱项自动居中显现
+// 让选中的简谱项在横向容器内水平居中显现（避免原生 scrollIntoView 导致页面上下滚动）
 function scrollToActiveStripItem(idx: number) {
   if (!stripContainerRef.value) return
   const el = stripContainerRef.value.querySelector(`[data-idx="${idx}"]`) as HTMLElement
   if (el) {
-    el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+    const container = stripContainerRef.value
+    const elRect = el.getBoundingClientRect()
+    const containerRect = container.getBoundingClientRect()
+    const targetScrollLeft = container.scrollLeft + (elRect.left - containerRect.left) - (container.clientWidth / 2) + (el.clientWidth / 2)
+    container.scrollTo({
+      left: targetScrollLeft,
+      behavior: 'smooth'
+    })
   }
 }
 
@@ -220,7 +227,7 @@ async function renderScore() {
       backend: 'svg',
       drawTitle: false,
       drawCredits: false,
-      followCursor: true,
+      followCursor: false,
       pageFormat: 'Endless'
     })
 
