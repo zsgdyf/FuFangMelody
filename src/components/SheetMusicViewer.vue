@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay'
 import type { ScoreNoteItem } from '../utils/sampleScores'
-import { midiToFreq } from '../utils/musicTheory'
+import { playPianoNote } from '../utils/audioPlayer'
 
 const props = defineProps({
   musicXml: { type: String, required: true },
@@ -27,38 +27,9 @@ let autoPlayInterval: number | null = null
 // 渲染代数计数器，防止异步竞态导致旧谱面覆盖新谱面
 let renderGeneration = 0
 
-// Web Audio 高质感钢琴音色播放
+// Web Audio 高质感钢琴音色播放（复用全局 AudioContext 单例）
 function playNoteSound(midi: number) {
-  try {
-    const AudioCtxClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    const ctx = new AudioCtxClass()
-    const now = ctx.currentTime
-    const freq = midiToFreq(midi)
-
-    const osc1 = ctx.createOscillator()
-    const osc2 = ctx.createOscillator()
-    const gain = ctx.createGain()
-
-    osc1.type = 'triangle'
-    osc1.frequency.setValueAtTime(freq, now)
-
-    osc2.type = 'sine'
-    osc2.frequency.setValueAtTime(freq * 2, now)
-
-    gain.gain.setValueAtTime(0.38, now)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2)
-
-    osc1.connect(gain)
-    osc2.connect(gain)
-    gain.connect(ctx.destination)
-
-    osc1.start(now)
-    osc2.start(now)
-    osc1.stop(now + 1.2)
-    osc2.stop(now + 1.2)
-  } catch (err) {
-    console.warn('播放音符音频异常:', err)
-  }
+  playPianoNote(midi)
 }
 
 // 收集上一次高亮的 SVG 音符元素以便复原
@@ -289,6 +260,10 @@ watch(() => props.musicXml, async () => {
 onMounted(() => {
   console.log('[SheetMusic] onMounted, title:', props.scoreTitle, 'musicXml length:', props.musicXml.length)
   renderScore()
+})
+
+onUnmounted(() => {
+  stopAutoPlay()
 })
 </script>
 

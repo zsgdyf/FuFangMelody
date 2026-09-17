@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { midiToNoteName, midiToFreq, isPitchMatch } from '../utils/musicTheory'
+import { playPianoNote } from '../utils/audioPlayer'
 import type { ScoreNoteItem } from '../utils/sampleScores'
 
 const props = defineProps<{
@@ -12,61 +13,48 @@ const emit = defineEmits<{
   (e: 'play-key', midi: number): void
 }>()
 
-// 生成 C3 (48) 至 C6 (84) 共 37 键黑白键列表
+// 生成 C3 (48) 至 C6 (84) 共 37 键黑白键列表，并精确统计每个黑键左侧累计的白键数
 const pianoKeys = computed(() => {
   const keys = []
+  let whiteKeysAccumulated = 0
+
   for (let midi = 48; midi <= 84; midi++) {
     const noteName = midiToNoteName(midi)
     const isBlack = noteName.includes('#')
-    keys.push({
-      midi,
-      noteName,
-      isBlack,
-      freq: Math.round(midiToFreq(midi))
-    })
+
+    if (!isBlack) {
+      whiteKeysAccumulated++
+      keys.push({
+        midi,
+        noteName,
+        isBlack,
+        whiteKeysBefore: whiteKeysAccumulated,
+        freq: Math.round(midiToFreq(midi))
+      })
+    } else {
+      // 黑键位于其前一个白键的右边缘接缝处，左侧累计有 whiteKeysAccumulated 个白键
+      keys.push({
+        midi,
+        noteName,
+        isBlack,
+        whiteKeysBefore: whiteKeysAccumulated,
+        freq: Math.round(midiToFreq(midi))
+      })
+    }
   }
   return keys
 })
 
-// 为每个黑键精准设定左边距 (以单个白键宽 44px 为基准，移动端自适应)
-function getBlackKeyOffset(index: number): string {
-  // index 代表这个按键在数组中的第几个
-  return `${(index * 25.2)}px`
+// 为每个黑键精准设定居中于相邻两白键接缝的样式（自适应 CSS 变量）
+function getBlackKeyStyle(whiteKeysBefore: number) {
+  return {
+    left: `calc(var(--white-key-width) * ${whiteKeysBefore} - (var(--black-key-width) / 2))`
+  }
 }
 
 function playSound(midi: number) {
   emit('play-key', midi)
-
-  try {
-    const AudioCtxClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    const ctx = new AudioCtxClass()
-    const now = ctx.currentTime
-    const freq = midiToFreq(midi)
-
-    const osc1 = ctx.createOscillator()
-    const osc2 = ctx.createOscillator()
-    const gain = ctx.createGain()
-
-    osc1.type = 'triangle'
-    osc1.frequency.setValueAtTime(freq, now)
-
-    osc2.type = 'sine'
-    osc2.frequency.setValueAtTime(freq * 2, now)
-
-    gain.gain.setValueAtTime(0.38, now)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2)
-
-    osc1.connect(gain)
-    osc2.connect(gain)
-    gain.connect(ctx.destination)
-
-    osc1.start(now)
-    osc2.start(now)
-    osc1.stop(now + 1.2)
-    osc2.stop(now + 1.2)
-  } catch (err) {
-    console.warn('播放琴声异常:', err)
-  }
+  playPianoNote(midi)
 }
 </script>
 
@@ -126,7 +114,7 @@ function playSound(midi: number) {
 
         <!-- 黑键漂浮层绝对坐标层叠显示 -->
         <div class="black-keys-layer">
-          <template v-for="(key, idx) in pianoKeys" :key="key.midi">
+          <template v-for="key in pianoKeys" :key="key.midi">
             <div
               v-if="key.isBlack"
               @mousedown.stop="playSound(key.midi)"
@@ -136,7 +124,7 @@ function playSound(midi: number) {
                 'is-target': isPitchMatch(targetNote?.midi || -1, key.midi, true),
                 'is-detected': currentDetectedMidi === key.midi
               }"
-              :style="{ left: getBlackKeyOffset(idx) }"
+              :style="getBlackKeyStyle(key.whiteKeysBefore)"
             >
               <span class="black-key-label font-mono">{{ key.noteName }}</span>
             </div>

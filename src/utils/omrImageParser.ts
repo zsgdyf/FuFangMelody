@@ -18,10 +18,15 @@ export interface OmrRecognitionResult {
 export async function parseSheetMusicFile(file: File): Promise<OmrRecognitionResult> {
   const fileName = file.name.toLowerCase()
 
-  // 1. 如果是标准的 .xml / .musicxml / .mxl 文件
+  // 1. 如果是标准的 .xml / .musicxml 文件
   if (fileName.endsWith('.xml') || fileName.endsWith('.musicxml')) {
     const text = await file.text()
     return parseMusicXmlContent(text, file.name)
+  }
+
+  // 如果是 .mxl 压缩包
+  if (fileName.endsWith('.mxl')) {
+    throw new Error('检测到 .mxl 为压缩格式乐谱包，请解压出其中的 .xml / .musicxml 文件后上传，或直接上传五线谱图片')
   }
 
   // 2. 如果是乐谱图片 (.png, .jpg, .jpeg, .webp)
@@ -30,7 +35,7 @@ export async function parseSheetMusicFile(file: File): Promise<OmrRecognitionRes
     return parseImageSheetMusic(file, imageUrl)
   }
 
-  throw new Error('不支持的文件格式，请上传五线谱图片(.png/.jpg)或 MusicXML 乐谱文件')
+  throw new Error('不支持的文件格式，请上传五线谱图片(.png/.jpg)或 MusicXML(.xml/.musicxml) 乐谱文件')
 }
 
 /**

@@ -106,13 +106,26 @@ function resetProgress() {
   correctCount.value = 0
   totalAttemptCount.value = 0
   isScoreCompleted.value = false
+  if (debounceTimer) {
+    clearTimeout(debounceTimer)
+    debounceTimer = null
+  }
+  if (noteCooldownTimer) {
+    clearTimeout(noteCooldownTimer)
+    noteCooldownTimer = null
+  }
+  isNoteCooldown = false
 }
 
-// 自动跟练通关判断
+// 自动跟练通关判断与防长音连消冷却机制
 let debounceTimer: number | null = null
+let noteCooldownTimer: number | null = null
+let isNoteCooldown = false
+
 watch(currentPitch, (newPitch) => {
   if (!newPitch || !isListening.value) return
   if (mode.value !== 'practice' || isScoreCompleted.value) return
+  if (isNoteCooldown) return
 
   const target = currentTargetNote.value
   if (!target) return
@@ -122,6 +135,13 @@ watch(currentPitch, (newPitch) => {
       debounceTimer = window.setTimeout(() => {
         advanceToNextNote()
         debounceTimer = null
+        // 判定成功后进入 380ms 冷却保护期，防止单个音符的长余音连续跳过后续同音音符
+        isNoteCooldown = true
+        if (noteCooldownTimer) clearTimeout(noteCooldownTimer)
+        noteCooldownTimer = window.setTimeout(() => {
+          isNoteCooldown = false
+          noteCooldownTimer = null
+        }, 380)
       }, 160)
     }
   }
