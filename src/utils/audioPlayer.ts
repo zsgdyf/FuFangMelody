@@ -21,7 +21,7 @@ function getAudioContext(): AudioContext {
 }
 
 /**
- * 使用 Web Audio 合成高质感钢琴延音音色
+ * 使用 Web Audio 合成高质感钢琴延音音色（含防爆音淡入与播放后自动释放节点）
  * @param midi 标准 MIDI 编号 (0-127)
  * @param durationSec 发声与延音时长（秒）
  */
@@ -30,6 +30,7 @@ export function playPianoNote(midi: number, durationSec = 1.2): void {
     const ctx = getAudioContext()
     const now = ctx.currentTime
     const freq = midiToFreq(midi)
+    const safeDuration = Math.max(0.18, durationSec)
 
     const osc1 = ctx.createOscillator()
     const osc2 = ctx.createOscillator()
@@ -42,18 +43,25 @@ export function playPianoNote(midi: number, durationSec = 1.2): void {
     osc2.type = 'sine'
     osc2.frequency.setValueAtTime(freq * 2, now)
 
-    // 音量包络：初击强，随后指数衰减形成自然钢琴延音
-    gain.gain.setValueAtTime(0.38, now)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec)
+    // 音量包络：5ms 极速淡入避免数字爆音 (click)，随后指数衰减形成自然钢琴延音
+    gain.gain.setValueAtTime(0.001, now)
+    gain.gain.linearRampToValueAtTime(0.36, now + 0.008)
+    gain.gain.exponentialRampToValueAtTime(0.001, now + safeDuration)
 
     osc1.connect(gain)
     osc2.connect(gain)
     gain.connect(ctx.destination)
 
+    osc1.onended = () => {
+      osc1.disconnect()
+      osc2.disconnect()
+      gain.disconnect()
+    }
+
     osc1.start(now)
     osc2.start(now)
-    osc1.stop(now + durationSec)
-    osc2.stop(now + durationSec)
+    osc1.stop(now + safeDuration + 0.02)
+    osc2.stop(now + safeDuration + 0.02)
   } catch (err) {
     console.warn('播放音符音频异常:', err)
   }

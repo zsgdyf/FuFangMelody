@@ -327,6 +327,68 @@ body {
   min-height: 240px;
 }
 
+/* 缩放与八度切换等紧凑型图标工具条 */
+.zoom-control,
+.octave-controls {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 4px 8px;
+  gap: 6px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  cursor: pointer;
+  font-size: 0.78rem;
+  padding: 4px 6px;
+  border-radius: 8px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* 调音表盘顶栏拾音能量与底噪门限控件 */
+.tuner-audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.threshold-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 5px 10px;
+}
+
+.threshold-slider {
+  width: 84px;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
 /* 横向弹性滑动简谱条 (解决原本截图中变成竖条的问题！) */
 .jianpu-strip-wrapper {
   margin-top: 20px;
@@ -553,8 +615,10 @@ body {
   background: linear-gradient(180deg, #e2e8f0 0%, #f8fafc 100%);
 }
 
-.white-key:active {
+.white-key:active,
+.white-key.is-pressed {
   transform: translateY(2px);
+  background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 100%);
 }
 
 .white-key.is-target {
@@ -604,9 +668,28 @@ body {
   background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
 }
 
-.black-key:active {
+.black-key:active,
+.black-key.is-pressed {
   transform: translateY(2px);
-  background: linear-gradient(180deg, #020617 0%, #000000 100%);
+  background: linear-gradient(180deg, #0c4a6e 0%, #020617 100%);
+}
+
+.key-shortcut-hint {
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #64748b;
+  background: rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin-bottom: 4px;
+  line-height: 1.1;
+}
+
+.key-shortcut-hint.black {
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .black-key.is-target {

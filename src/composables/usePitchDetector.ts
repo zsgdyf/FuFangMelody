@@ -1,8 +1,8 @@
-import { ref, onUnmounted } from 'vue'
+import { ref, onUnmounted, type Ref } from 'vue'
 import { PitchDetector } from 'pitchy'
 import { frequencyToPitchInfo, type PitchInfo } from '../utils/musicTheory'
 
-export function usePitchDetector() {
+export function usePitchDetector(keyFifthsRef?: Ref<number>) {
   const isListening = ref(false)
   const volumeRms = ref(0)
   const noiseThreshold = ref(0.015) // 默认环境音门限，过滤安静环境底噪
@@ -22,7 +22,6 @@ export function usePitchDetector() {
     errorMessage.value = null
 
     try {
-      // 申请浏览器系统麦克风权限
       mediaStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: false,
@@ -57,24 +56,25 @@ export function usePitchDetector() {
           sumSquares += inputBuffer[i] * inputBuffer[i]
         }
         const rms = Math.sqrt(sumSquares / inputBuffer.length)
-        volumeRms.value = Math.min(1, rms * 5) // 缩放便于界面反馈
+        volumeRms.value = Math.min(1, rms * 5)
 
         // 只有当音量超过设定阈值时才做主频分析，防底噪扰动
         if (rms >= noiseThreshold.value) {
           const [pitchFreq, pitchClarity] = detector.findPitch(inputBuffer, audioContext.sampleRate)
           clarity.value = pitchClarity
 
-          // 判断清晰度（通常 >= 0.85 认为是纯正乐器单音主频）
+          // 清晰度 >= 0.85 且处于 88 键标准钢琴基频范围内 (A0 27.5Hz ~ C8 4186Hz)
           if (pitchClarity > 0.85 && pitchFreq >= 27.5 && pitchFreq <= 4186) {
-            const info = frequencyToPitchInfo(pitchFreq)
+            const info = frequencyToPitchInfo(pitchFreq, keyFifthsRef?.value ?? 0)
             if (info) {
               currentPitch.value = info
             }
           }
         } else {
-          // 声音回落时稍微延缓清除，避免过于闪烁
+          // 声音回落时稍微延缓清除，避免界面闪烁
           if (rms < noiseThreshold.value * 0.4) {
             currentPitch.value = null
+            clarity.value = 0
           }
         }
 
@@ -96,6 +96,7 @@ export function usePitchDetector() {
     isListening.value = false
     currentPitch.value = null
     volumeRms.value = 0
+    clarity.value = 0
 
     if (animationFrameId) {
       cancelAnimationFrame(animationFrameId)

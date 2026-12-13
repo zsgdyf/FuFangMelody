@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Upload, Mic, MicOff } from 'lucide-vue-next'
 import { PRESET_SCORES } from '../utils/sampleScores'
 
 defineProps<{
@@ -19,7 +20,7 @@ function onScoreSelectChange(event: Event) {
   emit('selectScore', event)
 }
 
-/** 转发五线谱图片或 XML 上传事件 */
+/** 转发五线谱图片或 XML 上传事件，并在读取后重置 input 以便支持重复上传同名文件 */
 function handleFileUpload(event: Event) {
   emit('fileUpload', event)
 }
@@ -33,7 +34,7 @@ function handleFileUpload(event: Event) {
         <div class="brand-logo">♪</div>
         <div class="brand-titles">
           <h1><span class="gradient-text">PianoOMR</span> · 钢琴五线谱读谱 & 音准比对系统</h1>
-          <p>五线谱图片读谱 · 简谱智能双向对准 · 麦克风音频跟练检测</p>
+          <p>五线谱读谱 · 简谱智能双向对准 · 麦克风音频跟练检测</p>
         </div>
       </div>
 
@@ -41,7 +42,8 @@ function handleFileUpload(event: Event) {
       <div class="header-controls">
         <!-- 上传五线谱图片或 XML -->
         <label class="btn-secondary">
-          <span>上传五线谱图片/XML</span>
+          <Upload :size="15" />
+          <span>上传乐谱图片/XML</span>
           <input
             type="file"
             accept="image/*,.xml,.musicxml,.mxl"
@@ -92,11 +94,9 @@ function handleFileUpload(event: Event) {
           class="btn-primary"
           :class="{ 'recording': isListening }"
         >
-          <span
-            style="width: 10px; height: 10px; border-radius: 50%; display: inline-block;"
-            :style="{ backgroundColor: isListening ? '#fff' : '#cbd5e1' }"
-          ></span>
-          <span>{{ isListening ? '麦克风监测中... [关闭]' : '开启麦克风听音' }}</span>
+          <MicOff v-if="isListening" :size="16" />
+          <Mic v-else :size="16" />
+          <span>{{ isListening ? '停止麦克风监测' : '开启麦克风听音' }}</span>
         </button>
       </div>
     </div>

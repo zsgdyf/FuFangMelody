@@ -1,15 +1,23 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay'
+import { Play, Square, Volume2, Image as ImageIcon, FileMusic, ZoomIn, ZoomOut } from 'lucide-vue-next'
 import type { ScoreNoteItem } from '../utils/sampleScores'
 import { playPianoNote } from '../utils/audioPlayer'
+import { fifthsToKeyLabel } from '../utils/musicTheory'
 
-const props = defineProps({
-  musicXml: { type: String, required: true },
-  scoreTitle: { type: String, required: true },
-  notesSequence: { type: Array as () => ScoreNoteItem[], required: true },
-  currentNoteIndex: { type: Number, required: true },
-  previewImageUrl: { type: String as () => string | undefined, default: undefined },
+const props = withDefaults(defineProps<{
+  musicXml: string
+  scoreTitle: string
+  notesSequence: ScoreNoteItem[]
+  currentNoteIndex: number
+  bpm?: number
+  keyFifths?: number
+  previewImageUrl?: string
+}>(), {
+  bpm: 108,
+  keyFifths: 0,
+  previewImageUrl: undefined,
 })
 
 const emit = defineEmits<{
@@ -23,114 +31,153 @@ const zoomLevel = ref(1.0)
 const isRendering = ref(false)
 const showOriginalImage = ref(false)
 const isAutoPlaying = ref(false)
-let autoPlayInterval: number | null = null
+const playbackSpeed = ref<number>(1.0)
+let autoPlayTimer: number | null = null
 // 渲染代数计数器，防止异步竞态导致旧谱面覆盖新谱面
 let renderGeneration = 0
 
-// Web Audio 高质感钢琴音色播放（复用全局 AudioContext 单例）
-function playNoteSound(midi: number) {
-  playPianoNote(midi)
+// 按可演奏时间步缓存的 SVG 音符元素列表，实现光标高亮与五线谱点击反向联动
+let stepSvgElements: SVGElement[][] = []
+// 上一次高亮的 SVG 元素与原始 fill 记录，方便完整复原
+let lastHighlightedEntries: Array<{ el: SVGElement; originalFill: string }> = []
+
+const keySignatureLabel = computed(() => fifthsToKeyLabel(props.keyFifths))
+const effectiveBpm = computed(() => Math.round(props.bpm * playbackSpeed.value))
+
+interface OsmdGraphicalNoteLike {
+  sourceNote?: {
+    isRest?: () => boolean
+  }
+  getSVGElement?: () => SVGElement | null
 }
 
-// 收集上一次高亮的 SVG 音符元素以便复原
-let lastHighlightedSvgElement: SVGElement | null = null
-let lastOriginalFill: string | null = null
+/** 播放单个钢琴音符 */
+function playNoteSound(midi: number, durationSec = 1.1) {
+  playPianoNote(midi, durationSec)
+}
 
-// 移动并精准对齐高亮 OSMD 五线谱上的具体第 targetIndex 个真实可演奏音符
+/** 复原上一次高亮的五线谱 SVG 音符 */
+function clearHighlightedNotes() {
+  for (const entry of lastHighlightedEntries) {
+    entry.el.style.fill = entry.originalFill
+    entry.el.style.stroke = ''
+    entry.el.style.strokeWidth = ''
+    entry.el.style.filter = ''
+  }
+  lastHighlightedEntries = []
+}
+
+/** 获取当前 OSMD 光标下所有非休止符图形音符 */
+function getPlayableGNotesUnderCursor(osmd: OpenSheetMusicDisplay): OsmdGraphicalNoteLike[] {
+  if (!osmd.cursor) return []
+  const rawNotes = osmd.cursor.GNotesUnderCursor() as unknown as OsmdGraphicalNoteLike[]
+  return rawNotes.filter((gn) => gn.sourceNote?.isRest?.() === false)
+}
+
+/**
+ * 扫描 OSMD 光标所有可演奏时间步，缓存每一步的 SVG 音符并绑定点击事件
+ * 从而实现“点击五线谱音符 -> 反向同步下方简谱轴与发声”的真正双向联动
+ */
+function buildStepIndexAndBindClick() {
+  stepSvgElements = []
+  const osmd = osmdInstance
+  if (!osmd || !osmd.cursor) return
+
+  try {
+    osmd.cursor.reset()
+    osmd.cursor.update()
+
+    let safetyGuard = 0
+    const MAX_STEPS = 4000
+
+    while (!osmd.cursor.Iterator.EndReached && safetyGuard < MAX_STEPS) {
+      safetyGuard++
+      const playableNotes = getPlayableGNotesUnderCursor(osmd)
+      if (playableNotes.length > 0) {
+        const stepIdx = stepSvgElements.length
+        const svgList: SVGElement[] = []
+
+        for (const gn of playableNotes) {
+          const svgEl = typeof gn.getSVGElement === 'function' ? gn.getSVGElement() : null
+          if (svgEl) {
+            svgList.push(svgEl)
+            svgEl.style.cursor = 'pointer'
+            svgEl.dataset.scoreStepIdx = String(stepIdx)
+            svgEl.onclick = (evt: MouseEvent) => {
+              evt.stopPropagation()
+              const targetItem = props.notesSequence[stepIdx]
+              if (targetItem) {
+                handleNoteClick(stepIdx, targetItem.midi)
+              }
+            }
+          }
+        }
+
+        stepSvgElements.push(svgList)
+      }
+      osmd.cursor.next()
+    }
+  } catch (err) {
+    console.warn('构建五线谱音符反向点击映射提示:', err)
+  }
+}
+
+/**
+ * 将 OSMD 光标与绿色高亮精准对齐至第 targetIndex 个可演奏时间步
+ */
 function moveOsmdCursor(targetIndex: number) {
   const osmd = osmdInstance
-  if (!osmd) return
+  if (!osmd || !osmd.cursor) return
+
   try {
-    // 1. 从 OSMD 内部 GraphicSheet 提取全部非休止符的实际主旋律图形音符
-    const allPlayableNotes: unknown[] = []
-    const graphicSheet = (osmd as unknown as { GraphicSheet?: { MeasureList?: unknown[][][] } }).GraphicSheet
-    if (graphicSheet && graphicSheet.MeasureList) {
-      graphicSheet.MeasureList.forEach((measures: unknown[][]) => {
-        measures.forEach((measure: unknown[]) => {
-          const staffEntries = (measure as { staffEntries?: unknown[] }).staffEntries || []
-          staffEntries.forEach((se: unknown) => {
-            const gves = (se as { graphicalVoiceEntries?: unknown[] }).graphicalVoiceEntries || []
-            gves.forEach((gve: unknown) => {
-              const notes = (gve as { notes?: unknown[] }).notes || []
-              notes.forEach((note: unknown) => {
-                const srcNote = (note as { sourceNote?: { isRest?: () => boolean } }).sourceNote
-                if (srcNote && typeof srcNote.isRest === 'function' && !srcNote.isRest()) {
-                  allPlayableNotes.push(note)
-                }
-              })
-            })
-          })
-        })
-      })
-    }
+    clearHighlightedNotes()
 
-    // 2. 复原前一个被着色的音符 SVG
-    if (lastHighlightedSvgElement) {
-      lastHighlightedSvgElement.style.fill = lastOriginalFill || ''
-      lastHighlightedSvgElement.style.stroke = ''
-      lastHighlightedSvgElement.style.filter = ''
-      lastHighlightedSvgElement = null
-    }
+    osmd.cursor.reset()
+    osmd.cursor.update()
 
-    if (targetIndex >= allPlayableNotes.length) return
-    const targetGNote = allPlayableNotes[targetIndex] as { getSVGElement?: () => SVGElement; sourceNote?: unknown }
+    let playableCount = 0
+    let safetyGuard = 0
+    const MAX_STEPS = 4000
 
-    // 3. 同步 OSMD 内置光标：reset 后光标已在第一条目上，
-    //    逐项跳过休止符，与 allPlayableNotes 计数一致地对齐到 targetIndex
-    if (osmd.cursor) {
-      osmd.cursor.reset()
-      osmd.cursor.update()
-
-      const hasPlayable = (): boolean => {
-        const gNotes: unknown[] = osmd.cursor!.GNotesUnderCursor()
-        return gNotes.some(
-          (gn: unknown) => (gn as { sourceNote?: { isRest?: () => boolean } }).sourceNote?.isRest?.() === false
-        )
-      }
-
-      let playableCount = 0
-      let alreadyAtTarget = false
-
-      // 检查 reset 后的初始位置
-      if (hasPlayable()) {
+    while (!osmd.cursor.Iterator.EndReached && safetyGuard < MAX_STEPS) {
+      safetyGuard++
+      const playableNotes = getPlayableGNotesUnderCursor(osmd)
+      if (playableNotes.length > 0) {
         if (playableCount === targetIndex) {
-          alreadyAtTarget = true // 已在目标位置，无需移动
-        } else {
-          playableCount++ // 将当前位置的可演奏音符计入
+          break
         }
+        playableCount++
       }
+      osmd.cursor.next()
+    }
+    osmd.cursor.update()
 
-      // 若未到达目标，继续前移
-      while (!alreadyAtTarget && playableCount <= targetIndex && !osmd.cursor!.Iterator.EndReached) {
-        osmd.cursor!.next()
-        if (hasPlayable()) {
-          if (playableCount === targetIndex) break
-          playableCount++
-        }
-      }
-      osmd.cursor.update()
+    // 优先使用缓存的步进 SVG 列表，兜底从当前光标实时提取
+    let targetSvgs = stepSvgElements[targetIndex]
+    if (!targetSvgs || targetSvgs.length === 0) {
+      const currentNotes = getPlayableGNotesUnderCursor(osmd)
+      targetSvgs = currentNotes
+        .map((gn) => (typeof gn.getSVGElement === 'function' ? gn.getSVGElement() : null))
+        .filter((el): el is SVGElement => Boolean(el))
     }
 
-    // 4. 精准将目标音符 SVG 元素直接赋予耀目的绿色高亮
-    if (targetGNote && typeof targetGNote.getSVGElement === 'function') {
-      const svgEl = targetGNote.getSVGElement()
-      if (svgEl) {
-        lastHighlightedSvgElement = svgEl
-        lastOriginalFill = svgEl.style.fill
-        svgEl.style.fill = '#10b981'
-        svgEl.style.stroke = '#059669'
-        svgEl.style.strokeWidth = '1px'
-        svgEl.style.filter = 'drop-shadow(0px 0px 4px rgba(16,185,129,0.85))'
-      }
+    for (const svgEl of targetSvgs) {
+      lastHighlightedEntries.push({
+        el: svgEl,
+        originalFill: svgEl.style.fill || ''
+      })
+      svgEl.style.fill = '#10b981'
+      svgEl.style.stroke = '#059669'
+      svgEl.style.strokeWidth = '1px'
+      svgEl.style.filter = 'drop-shadow(0px 0px 4px rgba(16,185,129,0.85))'
     }
   } catch (err) {
     console.warn('五线谱高亮对齐提示:', err)
   }
 }
 
-// 点击简谱与音名卡片后的响应函数
+/** 点击简谱卡片或五线谱音符后的统一联动处理 */
 function handleNoteClick(idx: number, midi: number) {
-  console.log('[SheetMusic] handleNoteClick idx:', idx, 'midi:', midi, 'currentNoteIndex prop:', props.currentNoteIndex)
   stopAutoPlay()
   playNoteSound(midi)
   emit('select-note', idx)
@@ -138,15 +185,16 @@ function handleNoteClick(idx: number, midi: number) {
   scrollToActiveStripItem(idx)
 }
 
-// 让选中的简谱项在横向容器内水平居中显现（避免原生 scrollIntoView 导致页面上下滚动）
+/** 让选中的简谱项在横向容器内水平居中显现（避免原生 scrollIntoView 引发页面上下跳动） */
 function scrollToActiveStripItem(idx: number) {
   if (!stripContainerRef.value) return
-  const el = stripContainerRef.value.querySelector(`[data-idx="${idx}"]`) as HTMLElement
+  const el = stripContainerRef.value.querySelector(`[data-idx="${idx}"]`) as HTMLElement | null
   if (el) {
     const container = stripContainerRef.value
     const elRect = el.getBoundingClientRect()
     const containerRect = container.getBoundingClientRect()
-    const targetScrollLeft = container.scrollLeft + (elRect.left - containerRect.left) - (container.clientWidth / 2) + (el.clientWidth / 2)
+    const targetScrollLeft =
+      container.scrollLeft + (elRect.left - containerRect.left) - container.clientWidth / 2 + el.clientWidth / 2
     container.scrollTo({
       left: targetScrollLeft,
       behavior: 'smooth'
@@ -154,44 +202,71 @@ function scrollToActiveStripItem(idx: number) {
   }
 }
 
-// 自动连续播放乐曲旋律示范
+/** 按乐谱真实拍数 (beats) 与 BPM 递归调度示范连播 */
+function scheduleAutoPlayStep(stepIndex: number) {
+  if (!isAutoPlaying.value) return
+  if (stepIndex >= props.notesSequence.length) {
+    stopAutoPlay()
+    return
+  }
+
+  const note = props.notesSequence[stepIndex]
+  if (!note) {
+    stopAutoPlay()
+    return
+  }
+
+  const beats = note.beats > 0 ? note.beats : 1
+  const beatDurationMs = 60000 / Math.max(30, effectiveBpm.value)
+  const stepDelayMs = Math.max(140, Math.round(beats * beatDurationMs))
+
+  playNoteSound(note.midi, Math.max(0.32, (stepDelayMs / 1000) * 1.15))
+  emit('select-note', stepIndex)
+  moveOsmdCursor(stepIndex)
+  scrollToActiveStripItem(stepIndex)
+
+  autoPlayTimer = window.setTimeout(() => {
+    scheduleAutoPlayStep(stepIndex + 1)
+  }, stepDelayMs)
+}
+
+/** 切换全曲节奏示范连播 */
 function toggleAutoPlay() {
   if (isAutoPlaying.value) {
     stopAutoPlay()
-  } else {
-    isAutoPlaying.value = true
-    let step = props.currentNoteIndex
-    autoPlayInterval = window.setInterval(() => {
-      if (step >= props.notesSequence.length) {
-        stopAutoPlay()
-        return
-      }
-      const note = props.notesSequence[step]
-      if (note) {
-        playNoteSound(note.midi)
-        emit('select-note', step)
-      }
-      step++
-    }, 480)
+    return
   }
+
+  if (props.notesSequence.length === 0) return
+
+  // 若已停在最后一个音符，再次点击连播自动从头开始
+  const startStep = props.currentNoteIndex >= props.notesSequence.length - 1 ? 0 : props.currentNoteIndex
+  isAutoPlaying.value = true
+  scheduleAutoPlayStep(startStep)
 }
 
 function stopAutoPlay() {
   isAutoPlaying.value = false
-  if (autoPlayInterval) {
-    clearInterval(autoPlayInterval)
-    autoPlayInterval = null
+  if (autoPlayTimer !== null) {
+    clearTimeout(autoPlayTimer)
+    autoPlayTimer = null
   }
+}
+
+function cyclePlaybackSpeed() {
+  const speeds = [0.75, 1.0, 1.25]
+  const currentIdx = speeds.indexOf(playbackSpeed.value)
+  playbackSpeed.value = speeds[(currentIdx + 1) % speeds.length]
 }
 
 async function renderScore() {
   if (!osmdContainerRef.value || !props.musicXml) return
-  console.log('[SheetMusic] renderScore called, title:', props.scoreTitle, 'generation:', renderGeneration + 1)
   isRendering.value = true
   const currentGen = ++renderGeneration
 
   try {
-    // 彻底清除上一次曲目的 SVG 缓存与容器内容
+    clearHighlightedNotes()
+    stepSvgElements = []
     osmdContainerRef.value.innerHTML = ''
     osmdInstance = new OpenSheetMusicDisplay(osmdContainerRef.value, {
       autoResize: true,
@@ -203,19 +278,20 @@ async function renderScore() {
     })
 
     await osmdInstance.load(props.musicXml)
-    // 如果加载期间触发了新的渲染，放弃本次以避免旧谱面覆盖新谱面
     if (currentGen !== renderGeneration) return
 
     osmdInstance.zoom = zoomLevel.value
     osmdInstance.render()
     osmdInstance.cursor.show()
+    buildStepIndexAndBindClick()
     moveOsmdCursor(props.currentNoteIndex)
+
+    // OSMD 字体/布局异步就绪后微调一次光标位置
     setTimeout(() => {
-      // 延迟重试仅在本次渲染仍未过期时执行
       if (currentGen === renderGeneration) {
         moveOsmdCursor(props.currentNoteIndex)
       }
-    }, 50)
+    }, 60)
   } catch (err) {
     console.warn('OSMD 渲染异常，启用自适应模式:', err)
   } finally {
@@ -225,45 +301,46 @@ async function renderScore() {
   }
 }
 
+function rerenderWithZoom() {
+  if (!osmdInstance) return
+  clearHighlightedNotes()
+  osmdInstance.zoom = zoomLevel.value
+  osmdInstance.render()
+  buildStepIndexAndBindClick()
+  moveOsmdCursor(props.currentNoteIndex)
+}
+
 function zoomIn() {
-  zoomLevel.value = Math.min(2.0, zoomLevel.value + 0.15)
-  if (osmdInstance) {
-    osmdInstance.zoom = zoomLevel.value
-    osmdInstance.render()
-    moveOsmdCursor(props.currentNoteIndex)
-  }
+  zoomLevel.value = Math.min(2.0, Number((zoomLevel.value + 0.15).toFixed(2)))
+  rerenderWithZoom()
 }
 
 function zoomOut() {
-  zoomLevel.value = Math.max(0.6, zoomLevel.value - 0.15)
-  if (osmdInstance) {
-    osmdInstance.zoom = zoomLevel.value
-    osmdInstance.render()
-    moveOsmdCursor(props.currentNoteIndex)
-  }
+  zoomLevel.value = Math.max(0.6, Number((zoomLevel.value - 0.15).toFixed(2)))
+  rerenderWithZoom()
 }
 
-// 监听当前选定音符下标更新（例如麦克风听音通关或外部切换时自动对准）
+// 监听外部更新当前音符索引（例如麦克风跟练通过、重置进度或虚拟键盘弹奏）
 watch(() => props.currentNoteIndex, (newIdx) => {
-  console.log('[SheetMusic] watch currentNoteIndex fired, newIdx:', newIdx)
   moveOsmdCursor(newIdx)
   scrollToActiveStripItem(newIdx)
 })
 
 watch(() => props.musicXml, async () => {
   stopAutoPlay()
-  lastHighlightedSvgElement = null
+  clearHighlightedNotes()
   await nextTick()
   renderScore()
-}, { immediate: false })
+})
 
 onMounted(() => {
-  console.log('[SheetMusic] onMounted, title:', props.scoreTitle, 'musicXml length:', props.musicXml.length)
   renderScore()
 })
 
 onUnmounted(() => {
   stopAutoPlay()
+  clearHighlightedNotes()
+  stepSvgElements = []
 })
 </script>
 
@@ -273,55 +350,81 @@ onUnmounted(() => {
     <div class="panel-header">
       <div class="panel-title-area">
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <span class="badge badge-cyan">智能读谱·OMR识别</span>
+          <span class="badge badge-cyan">智能读谱 · {{ keySignatureLabel }}</span>
+          <span class="badge badge-purple">{{ effectiveBpm }} BPM</span>
           <h2>{{ scoreTitle }}</h2>
         </div>
-        <p>五线谱已自动标注音高与简谱。点击下方任意音符卡片即可立即**发音试听**并将五线谱绿色光标同步定位。</p>
+        <p>
+          五线谱已自动标注音高与简谱。点击下方音符卡片或直接点击五线谱音符即可立即<strong>发音试听</strong>并双向同步定位。
+        </p>
       </div>
 
       <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <!-- 一键连播示范或单音试听 -->
+        <!-- 一键连播示范 -->
         <button
           @click="toggleAutoPlay"
           class="btn-primary"
           style="padding: 8px 14px; font-size: 0.82rem;"
         >
-          <span>{{ isAutoPlaying ? '⏹ 停止连播' : '▶ 示范连弹全曲' }}</span>
+          <Square v-if="isAutoPlaying" :size="14" />
+          <Play v-else :size="14" />
+          <span>{{ isAutoPlaying ? '停止连播' : '示范连弹全曲' }}</span>
         </button>
 
+        <!-- 播放倍速切换 -->
+        <button
+          @click="cyclePlaybackSpeed"
+          class="btn-secondary font-mono"
+          style="padding: 8px 12px; font-size: 0.8rem;"
+          title="切换示范连播速度 (0.75x / 1.0x / 1.25x)"
+        >
+          {{ playbackSpeed.toFixed(2).replace(/\.00$/, '') }}x
+        </button>
+
+        <!-- 单音试听 -->
         <button
           v-if="notesSequence[currentNoteIndex]"
           @click="playNoteSound(notesSequence[currentNoteIndex].midi)"
           class="btn-secondary"
           style="padding: 8px 14px; font-size: 0.82rem;"
-          title="点击发声当前音"
+          title="点击发声当前目标音"
         >
-          <span>🔊 试听 {{ notesSequence[currentNoteIndex].noteName }}</span>
+          <Volume2 :size="15" />
+          <span>试听 {{ notesSequence[currentNoteIndex].noteName }}</span>
         </button>
 
+        <!-- 查看拍谱原图切换 -->
         <button
           v-if="previewImageUrl"
           @click="showOriginalImage = !showOriginalImage"
           class="btn-secondary"
+          style="padding: 8px 14px; font-size: 0.82rem;"
         >
-          {{ showOriginalImage ? '返回查看五线谱矢量' : '查看上传拍谱原图' }}
+          <FileMusic v-if="showOriginalImage" :size="15" />
+          <ImageIcon v-else :size="15" />
+          <span>{{ showOriginalImage ? '返回五线谱矢量' : '查看上传原图' }}</span>
         </button>
 
-        <div style="display: flex; align-items: center; background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-color); border-radius: 12px; padding: 4px 8px; gap: 8px;">
+        <!-- 缩放控制 -->
+        <div class="zoom-control">
           <button
             @click="zoomOut"
-            style="background: transparent; border: none; color: #cbd5e1; cursor: pointer; font-size: 1.1rem; padding: 0 6px;"
+            class="icon-btn"
             title="缩小谱面"
+            aria-label="缩小谱面"
           >
-            -
+            <ZoomOut :size="15" />
           </button>
-          <span class="font-mono" style="font-size: 0.8rem; color: #38bdf8;">{{ Math.round(zoomLevel * 100) }}%</span>
+          <span class="font-mono" style="font-size: 0.8rem; color: #38bdf8; min-width: 38px; text-align: center;">
+            {{ Math.round(zoomLevel * 100) }}%
+          </span>
           <button
             @click="zoomIn"
-            style="background: transparent; border: none; color: #cbd5e1; cursor: pointer; font-size: 1.1rem; padding: 0 6px;"
+            class="icon-btn"
             title="放大谱面"
+            aria-label="放大谱面"
           >
-            +
+            <ZoomIn :size="15" />
           </button>
         </div>
       </div>
@@ -347,11 +450,12 @@ onUnmounted(() => {
       class="osmd-container"
     ></div>
 
-    <!-- 简谱与科学音高对照横幅流水线（可点击立即试听该音） -->
+    <!-- 简谱与科学音高对照横幅流水线（双向联动，可点击立即试听） -->
     <div class="jianpu-strip-wrapper">
       <div class="jianpu-strip-header">
         <span>
-          五线谱音高与简谱实时对照轴 (第 {{ currentNoteIndex + 1 }} / {{ notesSequence.length }} 音) · <strong style="color: #67e8f9;">点击卡片可即时试听与定位</strong>
+          五线谱音高与简谱实时对照轴 (第 {{ currentNoteIndex + 1 }} / {{ notesSequence.length }} 音) ·
+          <strong style="color: #67e8f9;">点击卡片或五线谱音符均可即时试听与双向定位</strong>
         </span>
         <span style="color: #38bdf8;">
           当前目标: <strong style="color: #fff; font-size: 1rem;">{{ notesSequence[currentNoteIndex]?.noteName }}</strong>
@@ -371,7 +475,7 @@ onUnmounted(() => {
             'passed': idx < currentNoteIndex
           }"
         >
-          <div class="idx font-mono">#{{ idx + 1 }}</div>
+          <div class="idx font-mono">#{{ idx + 1 }} · {{ item.durationLabel }}</div>
           <div class="jp">{{ item.jianpu }}</div>
           <div class="note-name font-mono">{{ item.noteName }}</div>
         </div>

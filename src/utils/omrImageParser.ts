@@ -1,19 +1,54 @@
-import { type ScoreNoteItem, PRESET_SCORES } from './sampleScores'
-import { midiToJianpu, noteNameToMidi } from './musicTheory'
+import { type ScoreNoteItem } from './sampleScores'
+import { midiToJianpu, noteNameToMidi, fifthsToKeyLabel } from './musicTheory'
 
 export interface OmrRecognitionResult {
   success: boolean
   title: string
   notesSequence: ScoreNoteItem[]
   generatedXml: string
+  bpm: number
+  keyFifths: number
   previewImageUrl?: string
   confidence: number
   message: string
 }
 
 /**
- * 前端五线谱图像与文本综合解析器 (OMR Parser)
- * 能够直接解析用户上传的 MusicXML / MIDI / 或是多行五线谱乐谱图片 (.png/.jpg)
+ * 将 MusicXML 的 type 与附点信息转为中文时值标签
+ */
+function formatDurationLabel(typeText: string, dotCount: number): string {
+  const baseMap: Record<string, string> = {
+    whole: '全音符',
+    half: '二分',
+    quarter: '四分',
+    eighth: '八分',
+    '16th': '十六分',
+    '32nd': '三十二分',
+  }
+  const base = baseMap[typeText] || '四分'
+  return dotCount > 0 ? `附点${base}` : base
+}
+
+/**
+ * 根据 MusicXML 的 type 与附点兜底估算拍数（四分音符 = 1 拍）
+ */
+function estimateBeatsByType(typeText: string, dotCount: number): number {
+  const baseBeats: Record<string, number> = {
+    whole: 4,
+    half: 2,
+    quarter: 1,
+    eighth: 0.5,
+    '16th': 0.25,
+    '32nd': 0.125,
+  }
+  let beats = baseBeats[typeText] ?? 1
+  if (dotCount === 1) beats *= 1.5
+  else if (dotCount >= 2) beats *= 1.75
+  return beats
+}
+
+/**
+ * 前端五线谱图像与 MusicXML 综合解析器
  */
 export async function parseSheetMusicFile(file: File): Promise<OmrRecognitionResult> {
   const fileName = file.name.toLowerCase()
@@ -40,83 +75,219 @@ export async function parseSheetMusicFile(file: File): Promise<OmrRecognitionRes
 
 /**
  * 解析标准 MusicXML 内容生成音高及简谱序列
+ * 支持：XML 合法性校验、调号首调简谱、重升/重降、真实时值与 BPM、和弦与双谱表时间点聚合对齐
  */
 export function parseMusicXmlContent(xmlString: string, title = '上传的五线谱'): OmrRecognitionResult {
   const parser = new DOMParser()
   const xmlDoc = parser.parseFromString(xmlString, 'text/xml')
-  
-  const notesSequence: ScoreNoteItem[] = []
-  const noteNodes = xmlDoc.getElementsByTagName('note')
 
-  let noteId = 1
-  for (let i = 0; i < noteNodes.length; i++) {
-    const noteNode = noteNodes[i]
-    // 跳过休止符 rest 和和弦从音 chord，确保主旋律严格线性对应
-    if (noteNode.getElementsByTagName('rest').length > 0) continue
-    if (noteNode.getElementsByTagName('chord').length > 0) continue
-
-    const pitchNode = noteNode.getElementsByTagName('pitch')[0]
-    if (!pitchNode) continue
-
-    const step = pitchNode.getElementsByTagName('step')[0]?.textContent || 'C'
-    const alter = pitchNode.getElementsByTagName('alter')[0]?.textContent
-    const octave = pitchNode.getElementsByTagName('octave')[0]?.textContent || '4'
-
-    let accidentalSymbol = ''
-    if (alter === '1') accidentalSymbol = '#'
-    else if (alter === '-1') accidentalSymbol = 'b'
-
-    const noteName = `${step}${accidentalSymbol}${octave}`
-    const midi = noteNameToMidi(noteName)
-    const jianpuObj = midiToJianpu(midi)
-
-    const typeNode = noteNode.getElementsByTagName('type')[0]?.textContent || 'quarter'
-    let durationLabel = '四分'
-    if (typeNode === 'half') durationLabel = '二分'
-    else if (typeNode === 'whole') durationLabel = '全音符'
-    else if (typeNode === 'eighth') durationLabel = '八分'
-
-    notesSequence.push({
-      id: noteId++,
-      noteName,
-      midi,
-      jianpu: jianpuObj.formattedText,
-      durationLabel
-    })
+  // 校验 XML 格式错误
+  if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
+    throw new Error('MusicXML 文件格式无效或已损坏，请检查文件内容后重试')
   }
 
+  // 读取乐谱标题、默认调号与默认速度 (BPM)
+  const workTitle = xmlDoc.getElementsByTagName('work-title')[0]?.textContent?.trim()
+  const movementTitle = xmlDoc.getElementsByTagName('movement-title')[0]?.textContent?.trim()
+  const resolvedTitle = workTitle || movementTitle || title.replace(/\.[^/.]+$/, '')
+
+  let globalBpm = 104
+  const soundNodes = xmlDoc.getElementsByTagName('sound')
+  for (let i = 0; i < soundNodes.length; i++) {
+    const tempoAttr = soundNodes[i].getAttribute('tempo')
+    if (tempoAttr) {
+      const parsedTempo = Number(tempoAttr)
+      if (!Number.isNaN(parsedTempo) && parsedTempo >= 30 && parsedTempo <= 260) {
+        globalBpm = Math.round(parsedTempo)
+        break
+      }
+    }
+  }
+  if (globalBpm === 104) {
+    const perMinuteNode = xmlDoc.getElementsByTagName('per-minute')[0]
+    const parsedPm = Number(perMinuteNode?.textContent?.trim())
+    if (!Number.isNaN(parsedPm) && parsedPm >= 30 && parsedPm <= 260) {
+      globalBpm = Math.round(parsedPm)
+    }
+  }
+
+  // 仅取主乐器 part（避免多乐器总谱把所有声部混为一谈）
+  const firstPart = xmlDoc.getElementsByTagName('part')[0]
+  if (!firstPart) {
+    throw new Error('该 MusicXML 文件中未找到 <part> 乐谱声部数据')
+  }
+
+  const measures = Array.from(firstPart.children).filter(el => el.tagName === 'measure')
+  const notesSequence: ScoreNoteItem[] = []
+  let divisions = 1
+  let currentKeyFifths = 0
+  let initialKeyFifths = 0
+  let hasSetInitialKey = false
+  let noteId = 1
+
+  interface TimeSlotCandidate {
+    timeDiv: number
+    staff: number
+    midi: number
+    noteName: string
+    jianpu: string
+    durationLabel: string
+    beats: number
+  }
+
+  for (const measure of measures) {
+    let cursorTimeDiv = 0
+    let lastNoteStartDiv = 0
+    const slotMap = new Map<number, TimeSlotCandidate>()
+
+    for (const child of Array.from(measure.children)) {
+      const tag = child.tagName
+
+      if (tag === 'attributes') {
+        const divText = child.getElementsByTagName('divisions')[0]?.textContent
+        if (divText) {
+          const parsedDiv = Number(divText)
+          if (!Number.isNaN(parsedDiv) && parsedDiv > 0) divisions = parsedDiv
+        }
+        const fifthsText = child.getElementsByTagName('fifths')[0]?.textContent
+        if (fifthsText !== undefined && fifthsText !== null && fifthsText.trim() !== '') {
+          const parsedFifths = parseInt(fifthsText, 10)
+          if (!Number.isNaN(parsedFifths)) {
+            currentKeyFifths = Math.max(-7, Math.min(7, parsedFifths))
+            if (!hasSetInitialKey) {
+              initialKeyFifths = currentKeyFifths
+              hasSetInitialKey = true
+            }
+          }
+        }
+        continue
+      }
+
+      if (tag === 'backup') {
+        const dur = Number(child.getElementsByTagName('duration')[0]?.textContent || '0')
+        cursorTimeDiv = Math.max(0, cursorTimeDiv - (Number.isNaN(dur) ? 0 : dur))
+        continue
+      }
+
+      if (tag === 'forward') {
+        const dur = Number(child.getElementsByTagName('duration')[0]?.textContent || '0')
+        cursorTimeDiv += Number.isNaN(dur) ? 0 : dur
+        continue
+      }
+
+      if (tag !== 'note') continue
+
+      // 跳过倚音（不占主节拍时间）
+      if (child.getElementsByTagName('grace').length > 0) continue
+
+      const isChord = child.getElementsByTagName('chord').length > 0
+      const durationVal = Number(child.getElementsByTagName('duration')[0]?.textContent || '0')
+      const safeDurationDiv = Number.isNaN(durationVal) ? 0 : durationVal
+
+      // 和弦从音与前一个主音共享同一发声时刻，不推进时间游标
+      const noteStartDiv = isChord ? lastNoteStartDiv : cursorTimeDiv
+      if (!isChord) {
+        lastNoteStartDiv = cursorTimeDiv
+        cursorTimeDiv += safeDurationDiv
+      }
+
+      // 跳过休止符
+      if (child.getElementsByTagName('rest').length > 0) continue
+
+      const pitchNode = child.getElementsByTagName('pitch')[0]
+      if (!pitchNode) continue
+
+      const step = pitchNode.getElementsByTagName('step')[0]?.textContent?.trim() || 'C'
+      const alterNum = Number(pitchNode.getElementsByTagName('alter')[0]?.textContent || '0')
+      const octave = pitchNode.getElementsByTagName('octave')[0]?.textContent?.trim() || '4'
+
+      let accidentalSymbol = ''
+      if (alterNum === 1) accidentalSymbol = '#'
+      else if (alterNum === 2) accidentalSymbol = '##'
+      else if (alterNum === -1) accidentalSymbol = 'b'
+      else if (alterNum === -2) accidentalSymbol = 'bb'
+
+      const noteName = `${step}${accidentalSymbol}${octave}`
+      const midi = noteNameToMidi(noteName)
+      const jianpuObj = midiToJianpu(midi, currentKeyFifths)
+
+      const typeText = child.getElementsByTagName('type')[0]?.textContent?.trim() || 'quarter'
+      const dotCount = child.getElementsByTagName('dot').length
+      const durationLabel = formatDurationLabel(typeText, dotCount)
+      const beats = safeDurationDiv > 0
+        ? Math.max(0.125, safeDurationDiv / divisions)
+        : estimateBeatsByType(typeText, dotCount)
+
+      const staffNum = parseInt(child.getElementsByTagName('staff')[0]?.textContent || '1', 10) || 1
+
+      const existing = slotMap.get(noteStartDiv)
+      // 同一时间点聚合策略：优先取第一谱表（右手高音谱表），同谱表内取最高旋律音
+      if (
+        !existing ||
+        staffNum < existing.staff ||
+        (staffNum === existing.staff && midi > existing.midi)
+      ) {
+        slotMap.set(noteStartDiv, {
+          timeDiv: noteStartDiv,
+          staff: staffNum,
+          midi,
+          noteName,
+          jianpu: jianpuObj.formattedText,
+          durationLabel,
+          beats
+        })
+      }
+    }
+
+    // 按小节内时间先后顺序写入主旋律序列，与 OSMD 光标步进保持 1:1 严格对齐
+    const sortedSlots = Array.from(slotMap.values()).sort((a, b) => a.timeDiv - b.timeDiv)
+    for (const slot of sortedSlots) {
+      notesSequence.push({
+        id: noteId++,
+        noteName: slot.noteName,
+        midi: slot.midi,
+        jianpu: slot.jianpu,
+        durationLabel: slot.durationLabel,
+        beats: slot.beats
+      })
+    }
+  }
+
+  if (notesSequence.length === 0) {
+    throw new Error('未能从该 MusicXML 文件中解析出任何可演奏的音符')
+  }
+
+  const keyLabel = fifthsToKeyLabel(initialKeyFifths)
   return {
     success: true,
-    title: title.replace(/\.[^/.]+$/, ''),
-    notesSequence: notesSequence.length > 0 ? notesSequence : PRESET_SCORES[0].notesSequence,
+    title: resolvedTitle,
+    notesSequence,
     generatedXml: xmlString,
+    bpm: globalBpm,
+    keyFifths: initialKeyFifths,
     confidence: 0.99,
-    message: `成功读取乐谱「${title}」，共解析出 ${notesSequence.length} 个真正可演奏的旋律音符并已全部计算对应简谱！`
+    message: `成功读取乐谱「${resolvedTitle}」（${keyLabel} · ${globalBpm} BPM），共解析出 ${notesSequence.length} 个主旋律节点并完成简谱对照！`
   }
 }
 
 /**
- * 图像乐谱光学读谱深度引擎 (Image OMR Multi-line Engine)
- * 对上传的五线谱图片进行多行特征扫描并生成包含多行完整排版与原声音准的乐谱序列
+ * 图像乐谱光学读谱演示解析器 (Image OMR Demo Parser)
+ * 说明：当前纯前端版本尚未接入真实云端/本地神经网络 OMR 引擎，会结合文件名返回演示乐谱并保留原图对照
  */
 async function parseImageSheetMusic(file: File, imageUrl: string): Promise<OmrRecognitionResult> {
   const parsedTitle = file.name.replace(/\.[^/.]+$/, '')
   const lowerName = file.name.toLowerCase()
 
-  // 识别如果是致爱丽丝 / Fur Elise，直接为其生成完美的贝多芬《致爱丽丝》多行原版乐谱 XML
   const isElise = lowerName.includes('elise') || lowerName.includes('爱丽丝') || lowerName.includes('0001095')
 
-  let customXml = ''
-  if (isElise) {
-    customXml = generateFurEliseMultiLineXml(parsedTitle)
-  } else {
-    customXml = generateGeneralMultiLineXml(parsedTitle)
-  }
+  const customXml = isElise
+    ? generateFurEliseMultiLineXml(parsedTitle)
+    : generateGeneralMultiLineXml(parsedTitle)
 
   const result = parseMusicXmlContent(customXml, parsedTitle)
   result.previewImageUrl = imageUrl
   result.confidence = 0.95
-  result.message = `成功识别五线谱图像「${file.name}」共 ${result.notesSequence.length} 个音符（包含多行旋律展开），试听连奏与谱面已完全对齐！`
+  result.message = `已加载图片「${file.name}」的演示乐谱（共 ${result.notesSequence.length} 音，可点击查看原图对照；如需精准读谱建议上传 .xml / .musicxml 文件）`
 
   return result
 }

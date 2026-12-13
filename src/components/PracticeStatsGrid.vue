@@ -1,8 +1,13 @@
 <script setup lang="ts">
-defineProps<{
+import { computed } from 'vue'
+import { RotateCcw } from 'lucide-vue-next'
+
+const props = defineProps<{
   mode: 'practice' | 'free'
   comboCount: number
   maxCombo: number
+  correctCount: number
+  totalAttemptCount: number
   currentNoteIndex: number
   totalNotes: number
   isScoreCompleted: boolean
@@ -11,6 +16,16 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'resetProgress'): void
 }>()
+
+const progressPercent = computed(() => {
+  if (props.totalNotes <= 0) return 0
+  return Math.min(100, Math.round(((props.currentNoteIndex + (props.isScoreCompleted ? 1 : 0)) / props.totalNotes) * 100))
+})
+
+const accuracyText = computed(() => {
+  if (props.totalAttemptCount <= 0) return '--'
+  return `${Math.round((props.correctCount / props.totalAttemptCount) * 100)}%`
+})
 </script>
 
 <template>
@@ -25,9 +40,12 @@ const emit = defineEmits<{
 
     <div class="glass-panel stat-card">
       <div>
-        <div class="stat-label">当前连击 (COMBO)</div>
+        <div class="stat-label">连击与准确率</div>
         <div class="stat-value font-mono" style="color: #f59e0b;">
-          {{ comboCount }} <span style="font-size: 0.8rem; color: #94a3b8; font-weight: 400;">/ 最佳 {{ maxCombo }}</span>
+          {{ comboCount }}
+          <span style="font-size: 0.78rem; color: #94a3b8; font-weight: 400;">
+            / 最佳 {{ maxCombo }} · 准确 {{ accuracyText }}
+          </span>
         </div>
       </div>
       <span class="badge badge-purple">COMBO</span>
@@ -37,11 +55,11 @@ const emit = defineEmits<{
       <div>
         <div class="stat-label">乐谱完成进度</div>
         <div class="stat-value font-mono" style="color: #38bdf8;">
-          {{ totalNotes > 0 ? Math.min(100, Math.round(((currentNoteIndex + (isScoreCompleted ? 1 : 0)) / totalNotes) * 100)) : 0 }}%
+          {{ progressPercent }}%
         </div>
       </div>
       <div style="font-size: 0.8rem; color: #94a3b8; font-family: monospace;">
-        音序 {{ currentNoteIndex + 1 }} / {{ totalNotes }}
+        音序 {{ totalNotes > 0 ? currentNoteIndex + 1 : 0 }} / {{ totalNotes }}
       </div>
     </div>
 
@@ -54,7 +72,8 @@ const emit = defineEmits<{
             class="btn-secondary"
             style="padding: 6px 12px; font-size: 0.78rem;"
           >
-            从头重来
+            <RotateCcw :size="14" />
+            <span>从头重来</span>
           </button>
         </div>
       </div>
