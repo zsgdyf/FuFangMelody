@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { Upload, Mic, MicOff } from 'lucide-vue-next'
+import { Upload, Mic, MicOff, Sun, Moon } from 'lucide-vue-next'
 import { PRESET_SCORES } from '../utils/sampleScores'
+import type { ThemeMode } from '../composables/useTheme'
 
 defineProps<{
   selectedScoreId: string
   mode: 'practice' | 'free'
   isListening: boolean
+  theme: ThemeMode
 }>()
 
 const emit = defineEmits<{
@@ -13,6 +15,7 @@ const emit = defineEmits<{
   (e: 'fileUpload', event: Event): void
   (e: 'update:mode', mode: 'practice' | 'free'): void
   (e: 'toggleMicrophone'): void
+  (e: 'toggleTheme'): void
 }>()
 
 /** 转发乐谱下拉切换事件 */
@@ -40,10 +43,10 @@ function handleFileUpload(event: Event) {
 
       <!-- 顶部操作栏 -->
       <div class="header-controls">
-        <!-- 上传五线谱图片或 XML -->
+        <!-- 上传五线谱图片或 XML/MXL -->
         <label class="btn-secondary">
           <Upload :size="15" />
-          <span>上传乐谱图片/XML</span>
+          <span>上传图片/XML/MXL</span>
           <input
             type="file"
             accept="image/*,.xml,.musicxml,.mxl"
@@ -87,6 +90,18 @@ function handleFileUpload(event: Event) {
             自由评测
           </button>
         </div>
+
+        <!-- 深浅色主题切换 -->
+        <button
+          @click="emit('toggleTheme')"
+          class="btn-secondary theme-toggle-btn"
+          :title="theme === 'dark' ? '切换至浅色主题' : '切换至深色主题'"
+          :aria-label="theme === 'dark' ? '切换至浅色主题' : '切换至深色主题'"
+        >
+          <Sun v-if="theme === 'dark'" :size="15" />
+          <Moon v-else :size="15" />
+          <span>{{ theme === 'dark' ? '浅色' : '深色' }}</span>
+        </button>
 
         <!-- 麦克风按钮 -->
         <button

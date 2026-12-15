@@ -1,22 +1,73 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
 
-:root {
-  /* 调色盘与高级暗黑霓虹色彩系统 */
+:root,
+:root[data-theme="dark"] {
+  /* 调色盘与暗黑霓虹色彩系统 */
   --bg-primary: #08090e;
   --bg-secondary: #10121b;
   --bg-tertiary: #171926;
+  --bg-gradient-1: rgba(59, 130, 246, 0.15);
+  --bg-gradient-2: rgba(139, 92, 246, 0.15);
+  --bg-gradient-3: rgba(6, 182, 212, 0.12);
+
   --bg-card: rgba(22, 25, 38, 0.76);
   --bg-card-hover: rgba(30, 34, 52, 0.88);
-  
-  --border-color: rgba(255, 255, 255, 0.09);
-  --border-glow: rgba(6, 182, 212, 0.4);
+  --bg-header: rgba(8, 9, 14, 0.85);
+  --surface-control: rgba(15, 23, 42, 0.88);
+  --surface-card-sub: rgba(15, 23, 42, 0.65);
+  --surface-card-sub-hover: rgba(30, 41, 59, 0.72);
+  --surface-card-passed: rgba(15, 23, 42, 0.42);
+  --surface-inset: rgba(0, 0, 0, 0.5);
+  --surface-tuner-bar: #090d16;
+  --btn-secondary-bg: rgba(255, 255, 255, 0.06);
+  --btn-secondary-hover-bg: rgba(255, 255, 255, 0.12);
+  --btn-secondary-hover-border: rgba(255, 255, 255, 0.25);
+  --icon-btn-hover-bg: rgba(255, 255, 255, 0.1);
 
-  /* 主题发光配色 */
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+  --text-placeholder: #475569;
+
+  --border-color: rgba(255, 255, 255, 0.09);
+  --border-hover: rgba(255, 255, 255, 0.16);
+  --border-glow: rgba(6, 182, 212, 0.4);
+  --panel-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --piano-track-bg: #000000;
+  --piano-track-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  --osmd-border: transparent;
+  --osmd-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.08);
+
+  /* 主题发光配色与高对比语义色 */
   --accent-cyan: #06b6d4;
   --accent-blue: #3b82f6;
   --accent-purple: #8b5cf6;
   --accent-gold: #f59e0b;
   --accent-green: #10b981;
+  --accent-sky: #38bdf8;
+  --accent-cyan-text: #67e8f9;
+  --accent-gold-text: #fde047;
+  --accent-emerald-sub: #6ee7b7;
+  --accent-pass-sub: #a7f3d0;
+  --accent-sky-sub: #bae6fd;
+  --accent-red-sub: #fca5a5;
+  --accent-amber-sub: #fde047;
+
+  /* 徽章配色 */
+  --badge-cyan-bg: rgba(6, 182, 212, 0.15);
+  --badge-cyan-text: #22d3ee;
+  --badge-cyan-border: rgba(6, 182, 212, 0.35);
+  --badge-purple-bg: rgba(139, 92, 246, 0.15);
+  --badge-purple-text: #c084fc;
+  --badge-purple-border: rgba(139, 92, 246, 0.35);
+  --badge-green-bg: rgba(16, 185, 129, 0.15);
+  --badge-green-text: #34d399;
+  --badge-green-border: rgba(16, 185, 129, 0.35);
+
+  --gradient-brand: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #e879f9 100%);
+  --jianpu-active-bg: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(59, 130, 246, 0.35));
+  --jianpu-active-shadow: 0 0 20px rgba(6, 182, 212, 0.35);
 
   /* 状态指示 */
   --pitch-perfect: #10b981;
@@ -25,6 +76,77 @@
 
   font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  /* 清新通透的象牙白/雾蓝音乐厅浅色主题 */
+  --bg-primary: #eef2f7;
+  --bg-secondary: #f8fafc;
+  --bg-tertiary: #e2e8f0;
+  --bg-gradient-1: rgba(56, 189, 248, 0.16);
+  --bg-gradient-2: rgba(139, 92, 246, 0.12);
+  --bg-gradient-3: rgba(6, 182, 212, 0.12);
+
+  --bg-card: rgba(255, 255, 255, 0.86);
+  --bg-card-hover: rgba(255, 255, 255, 0.96);
+  --bg-header: rgba(248, 250, 252, 0.88);
+  --surface-control: rgba(241, 245, 249, 0.96);
+  --surface-card-sub: rgba(248, 250, 252, 0.95);
+  --surface-card-sub-hover: rgba(241, 245, 249, 1);
+  --surface-card-passed: rgba(240, 253, 244, 0.85);
+  --surface-inset: rgba(241, 245, 249, 0.92);
+  --surface-tuner-bar: #e2e8f0;
+  --btn-secondary-bg: rgba(255, 255, 255, 0.9);
+  --btn-secondary-hover-bg: #f1f5f9;
+  --btn-secondary-hover-border: rgba(15, 23, 42, 0.22);
+  --icon-btn-hover-bg: rgba(15, 23, 42, 0.08);
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-faint: #64748b;
+  --text-placeholder: #94a3b8;
+
+  --border-color: rgba(15, 23, 42, 0.1);
+  --border-hover: rgba(15, 23, 42, 0.18);
+  --border-glow: rgba(6, 182, 212, 0.45);
+  --panel-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+  --piano-track-bg: #1e293b;
+  --piano-track-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+  --osmd-border: rgba(15, 23, 42, 0.09);
+  --osmd-shadow: inset 0 1px 6px rgba(15, 23, 42, 0.05);
+
+  /* 浅色模式高可读强调色 */
+  --accent-cyan: #0891b2;
+  --accent-blue: #2563eb;
+  --accent-purple: #7c3aed;
+  --accent-gold: #d97706;
+  --accent-green: #059669;
+  --accent-sky: #0284c7;
+  --accent-cyan-text: #0e7490;
+  --accent-gold-text: #b45309;
+  --accent-emerald-sub: #047857;
+  --accent-pass-sub: #059669;
+  --accent-sky-sub: #0369a1;
+  --accent-red-sub: #b91c1c;
+  --accent-amber-sub: #b45309;
+
+  /* 浅色模式徽章 */
+  --badge-cyan-bg: rgba(6, 182, 212, 0.12);
+  --badge-cyan-text: #0e7490;
+  --badge-cyan-border: rgba(6, 182, 212, 0.32);
+  --badge-purple-bg: rgba(139, 92, 246, 0.12);
+  --badge-purple-text: #6d28d9;
+  --badge-purple-border: rgba(139, 92, 246, 0.3);
+  --badge-green-bg: rgba(16, 185, 129, 0.12);
+  --badge-green-text: #047857;
+  --badge-green-border: rgba(16, 185, 129, 0.32);
+
+  --gradient-brand: linear-gradient(135deg, #0284c7 0%, #4f46e5 52%, #a21caf 100%);
+  --jianpu-active-bg: linear-gradient(135deg, rgba(6, 182, 212, 0.16), rgba(59, 130, 246, 0.2));
+  --jianpu-active-shadow: 0 6px 18px rgba(6, 182, 212, 0.22);
+
+  color-scheme: light;
 }
 
 * {
@@ -36,14 +158,15 @@
 body {
   background-color: var(--bg-primary);
   background-image: 
-    radial-gradient(at 10% 10%, rgba(59, 130, 246, 0.15) 0px, transparent 55%),
-    radial-gradient(at 90% 20%, rgba(139, 92, 246, 0.15) 0px, transparent 55%),
-    radial-gradient(at 50% 90%, rgba(6, 182, 212, 0.12) 0px, transparent 65%);
+    radial-gradient(at 10% 10%, var(--bg-gradient-1) 0px, transparent 55%),
+    radial-gradient(at 90% 20%, var(--bg-gradient-2) 0px, transparent 55%),
+    radial-gradient(at 50% 90%, var(--bg-gradient-3) 0px, transparent 65%);
   background-attachment: fixed;
-  color: #f8fafc;
+  color: var(--text-primary);
   min-height: 100vh;
   overflow-x: hidden;
   line-height: 1.5;
+  transition: background-color 0.25s ease, color 0.25s ease;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -54,17 +177,17 @@ body {
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border-color);
   border-radius: 20px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--panel-shadow);
   padding: 24px;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: background-color 0.25s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .glass-panel:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: var(--border-hover);
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #e879f9 100%);
+  background: var(--gradient-brand);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -78,10 +201,11 @@ body {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(8, 9, 14, 0.85);
+  background: var(--bg-header);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-color);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .header-inner {
@@ -123,7 +247,7 @@ body {
 
 .brand-titles p {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-top: 2px;
 }
 
@@ -165,8 +289,8 @@ body {
 }
 
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.06);
-  color: #f8fafc;
+  background: var(--btn-secondary-bg);
+  color: var(--text-primary);
   border: 1px solid var(--border-color);
   padding: 9px 16px;
   border-radius: 12px;
@@ -182,20 +306,24 @@ body {
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.25);
+  background: var(--btn-secondary-hover-bg);
+  border-color: var(--btn-secondary-hover-border);
+}
+
+.theme-toggle-btn {
+  padding: 9px 13px;
 }
 
 .custom-select {
-  background: rgba(15, 23, 42, 0.9);
+  background: var(--surface-control);
   border: 1px solid var(--border-color);
-  color: #e2e8f0;
+  color: var(--text-primary);
   padding: 9px 14px;
   border-radius: 12px;
   font-size: 0.84rem;
   outline: none;
   cursor: pointer;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .custom-select:focus {
@@ -204,7 +332,7 @@ body {
 
 .mode-switch {
   display: inline-flex;
-  background: rgba(15, 23, 42, 0.9);
+  background: var(--surface-control);
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 4px;
@@ -214,7 +342,7 @@ body {
 .mode-btn {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--text-muted);
   padding: 6px 14px;
   border-radius: 9px;
   font-size: 0.8rem;
@@ -227,7 +355,7 @@ body {
 .mode-btn.active {
   background: var(--accent-cyan);
   color: #fff;
-  box-shadow: 0 2px 10px rgba(6, 182, 212, 0.4);
+  box-shadow: 0 2px 10px rgba(6, 182, 212, 0.35);
 }
 
 /* ================= 4. 徽章规范 ================= */
@@ -244,21 +372,21 @@ body {
 }
 
 .badge-cyan {
-  background: rgba(6, 182, 212, 0.15);
-  color: #22d3ee;
-  border: 1px solid rgba(6, 182, 212, 0.35);
+  background: var(--badge-cyan-bg);
+  color: var(--badge-cyan-text);
+  border: 1px solid var(--badge-cyan-border);
 }
 
 .badge-purple {
-  background: rgba(139, 92, 246, 0.15);
-  color: #c084fc;
-  border: 1px solid rgba(139, 92, 246, 0.35);
+  background: var(--badge-purple-bg);
+  color: var(--badge-purple-text);
+  border: 1px solid var(--badge-purple-border);
 }
 
 .badge-green {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: var(--badge-green-bg);
+  color: var(--badge-green-text);
+  border: 1px solid var(--badge-green-border);
 }
 
 /* ================= 5. 主内容区域布局 ================= */
@@ -287,13 +415,14 @@ body {
 
 .stat-label {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .stat-value {
   font-size: 1.3rem;
   font-weight: 800;
   margin-top: 4px;
+  color: var(--text-primary);
 }
 
 /* ================= 6. 五线谱与横向简谱流水条样式 ================= */
@@ -310,20 +439,22 @@ body {
   font-size: 1.25rem;
   font-weight: 800;
   margin-top: 6px;
+  color: var(--text-primary);
 }
 
 .panel-title-area p {
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
 .osmd-container {
   background: #fcfdfe;
+  border: 1px solid var(--osmd-border);
   border-radius: 16px;
   padding: 24px;
   overflow-x: auto;
-  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--osmd-shadow);
   min-height: 240px;
 }
 
@@ -332,7 +463,7 @@ body {
 .octave-controls {
   display: inline-flex;
   align-items: center;
-  background: rgba(15, 23, 42, 0.85);
+  background: var(--surface-control);
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 4px 8px;
@@ -345,7 +476,7 @@ body {
   gap: 4px;
   background: transparent;
   border: none;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   cursor: pointer;
   font-size: 0.78rem;
   padding: 4px 6px;
@@ -354,8 +485,8 @@ body {
 }
 
 .icon-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: var(--icon-btn-hover-bg);
+  color: var(--text-primary);
 }
 
 .icon-btn:disabled {
@@ -376,8 +507,8 @@ body {
   align-items: center;
   gap: 8px;
   font-size: 0.76rem;
-  color: #94a3b8;
-  background: rgba(15, 23, 42, 0.78);
+  color: var(--text-muted);
+  background: var(--surface-control);
   border: 1px solid var(--border-color);
   border-radius: 10px;
   padding: 5px 10px;
@@ -400,7 +531,9 @@ body {
   justify-content: space-between;
   margin-bottom: 10px;
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: var(--text-muted);
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .jianpu-strip {
@@ -418,7 +551,7 @@ body {
   min-width: 68px;
   padding: 10px 14px;
   border-radius: 14px;
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--surface-card-sub);
   border: 1px solid var(--border-color);
   text-align: center;
   cursor: pointer;
@@ -427,46 +560,46 @@ body {
 }
 
 .jianpu-item:hover {
-  border-color: rgba(255, 255, 255, 0.25);
-  background: rgba(30, 41, 59, 0.7);
+  border-color: var(--btn-secondary-hover-border);
+  background: var(--surface-card-sub-hover);
 }
 
 .jianpu-item.active {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(59, 130, 246, 0.35));
-  border-color: #06b6d4;
-  box-shadow: 0 0 20px rgba(6, 182, 212, 0.35);
+  background: var(--jianpu-active-bg);
+  border-color: var(--accent-cyan);
+  box-shadow: var(--jianpu-active-shadow);
   transform: scale(1.06);
 }
 
 .jianpu-item.passed {
-  background: rgba(15, 23, 42, 0.4);
+  background: var(--surface-card-passed);
   border-color: rgba(16, 185, 129, 0.35);
-  opacity: 0.75;
+  opacity: 0.78;
 }
 
 .jianpu-item .idx {
   font-size: 0.7rem;
-  color: #64748b;
+  color: var(--text-faint);
 }
 
 .jianpu-item .jp {
   font-size: 1.25rem;
   font-weight: 800;
   margin: 4px 0;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .jianpu-item.active .jp {
-  color: #fde047;
+  color: var(--accent-gold-text);
 }
 
 .jianpu-item .note-name {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .jianpu-item.active .note-name {
-  color: #67e8f9;
+  color: var(--accent-cyan-text);
   font-weight: 700;
 }
 
@@ -479,7 +612,7 @@ body {
 }
 
 .pitch-card {
-  background: rgba(15, 23, 42, 0.65);
+  background: var(--surface-card-sub);
   border: 1px solid var(--border-color);
   border-radius: 16px;
   padding: 18px;
@@ -498,7 +631,7 @@ body {
   align-items: center;
   justify-content: space-between;
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-weight: 600;
 }
 
@@ -518,7 +651,7 @@ body {
 .pitch-jianpu-medium {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #fde047;
+  color: var(--accent-gold-text);
 }
 
 /* 音分调调音指针进度条 */
@@ -530,14 +663,14 @@ body {
   display: flex;
   justify-content: space-between;
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-bottom: 6px;
 }
 
 .tuner-bar {
   position: relative;
   height: 24px;
-  background: #090d16;
+  background: var(--surface-tuner-bar);
   border-radius: 12px;
   border: 1px solid var(--border-color);
   overflow: hidden;
@@ -587,10 +720,10 @@ body {
   display: inline-flex;
   position: relative;
   user-select: none;
-  background: #000;
+  background: var(--piano-track-bg);
   border-radius: 0 0 16px 16px;
   padding-bottom: 2px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--piano-track-shadow);
 }
 
 .white-key {

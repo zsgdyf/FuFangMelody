@@ -41,9 +41,9 @@ const accuracyText = computed(() => {
     <div class="glass-panel stat-card">
       <div>
         <div class="stat-label">连击与准确率</div>
-        <div class="stat-value font-mono" style="color: #f59e0b;">
+        <div class="stat-value font-mono" style="color: var(--accent-gold);">
           {{ comboCount }}
-          <span style="font-size: 0.78rem; color: #94a3b8; font-weight: 400;">
+          <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 400;">
             / 最佳 {{ maxCombo }} · 准确 {{ accuracyText }}
           </span>
         </div>
@@ -54,11 +54,11 @@ const accuracyText = computed(() => {
     <div class="glass-panel stat-card">
       <div>
         <div class="stat-label">乐谱完成进度</div>
-        <div class="stat-value font-mono" style="color: #38bdf8;">
+        <div class="stat-value font-mono" style="color: var(--accent-sky);">
           {{ progressPercent }}%
         </div>
       </div>
-      <div style="font-size: 0.8rem; color: #94a3b8; font-family: monospace;">
+      <div style="font-size: 0.8rem; color: var(--text-muted); font-family: monospace;">
         音序 {{ totalNotes > 0 ? currentNoteIndex + 1 : 0 }} / {{ totalNotes }}
       </div>
     </div>

@@ -121,8 +121,8 @@ function onThresholdInput(event: Event) {
       <!-- 拾音能量条 + 环境底噪门限调节 -->
       <div class="tuner-audio-controls">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 0.78rem; color: #94a3b8;">拾音能量</span>
-          <div style="width: 96px; height: 8px; background: rgba(15, 23, 42, 0.8); border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color);">
+          <span style="font-size: 0.78rem; color: var(--text-muted);">拾音能量</span>
+          <div style="width: 96px; height: 8px; background: var(--surface-control); border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color);">
             <div
               style="height: 100%; background: linear-gradient(90deg, #06b6d4, #10b981); transition: width 0.08s ease;"
               :style="{ width: `${Math.min(100, volumeRms * 100)}%` }"
@@ -131,7 +131,7 @@ function onThresholdInput(event: Event) {
         </div>
 
         <label class="threshold-control" title="调高可过滤环境嘈杂底噪，调低可提升弱音灵敏度">
-          <SlidersHorizontal :size="13" style="color: #94a3b8;" />
+          <SlidersHorizontal :size="13" style="color: var(--text-muted);" />
           <span>底噪门限</span>
           <input
             type="range"
@@ -142,7 +142,7 @@ function onThresholdInput(event: Event) {
             @input="onThresholdInput"
             class="threshold-slider"
           />
-          <span class="font-mono" style="color: #38bdf8; min-width: 34px; text-align: right;">
+          <span class="font-mono" style="color: var(--accent-sky); min-width: 34px; text-align: right;">
             {{ Math.round(noiseThreshold * 1000) }}
           </span>
         </label>
@@ -160,24 +160,24 @@ function onThresholdInput(event: Event) {
 
         <template v-if="mode === 'free'">
           <div class="pitch-main-display">
-            <span class="pitch-note-huge" style="font-size: 1.9rem; color: #38bdf8;">FREE</span>
-            <span class="pitch-jianpu-medium" style="font-size: 1rem; color: #cbd5e1;">不限音高自由演奏</span>
+            <span class="pitch-note-huge" style="font-size: 1.9rem; color: var(--accent-sky);">FREE</span>
+            <span class="pitch-jianpu-medium" style="font-size: 1rem; color: var(--text-secondary);">不限音高自由演奏</span>
           </div>
-          <div style="font-size: 0.75rem; color: #94a3b8;">
+          <div style="font-size: 0.75rem; color: var(--text-muted);">
             实时显示任意演奏或人声的最近标准音高与音分偏差
           </div>
         </template>
 
         <template v-else>
           <div class="pitch-main-display">
-            <span class="pitch-note-huge font-mono" style="color: #38bdf8;">
+            <span class="pitch-note-huge font-mono" style="color: var(--accent-sky);">
               {{ targetNote?.noteName || '--' }}
             </span>
             <span class="pitch-jianpu-medium">
               {{ targetNote ? `简谱 ${targetNote.jianpu}` : '--' }}
             </span>
           </div>
-          <div style="font-size: 0.75rem; color: #94a3b8;">
+          <div style="font-size: 0.75rem; color: var(--text-muted);">
             音准标准：±15 音分完美，±{{ PASS_CENTS_TOLERANCE }} 音分稳定过关
           </div>
         </template>
@@ -192,14 +192,14 @@ function onThresholdInput(event: Event) {
           </span>
         </div>
         <div class="pitch-main-display">
-          <span class="pitch-note-huge font-mono" :style="{ color: currentPitch ? '#fff' : '#475569' }">
+          <span class="pitch-note-huge font-mono" :style="{ color: currentPitch ? 'var(--text-primary)' : 'var(--text-placeholder)' }">
             {{ currentPitch ? currentPitch.noteName : '--' }}
           </span>
-          <span class="pitch-jianpu-medium" :style="{ color: currentPitch ? '#10b981' : '#475569' }">
+          <span class="pitch-jianpu-medium" :style="{ color: currentPitch ? 'var(--accent-green)' : 'var(--text-placeholder)' }">
             {{ currentPitch ? `简谱 ${currentPitch.jianpuText}` : '' }}
           </span>
         </div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #94a3b8; font-family: monospace;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">
           <span>频率: {{ currentPitch ? `${currentPitch.frequency} Hz` : '-- Hz' }}</span>
           <span>音差: {{ currentPitch ? `${currentPitch.cents > 0 ? '+' : ''}${currentPitch.cents} cents` : '0 cents' }}</span>
         </div>
@@ -211,35 +211,35 @@ function onThresholdInput(event: Event) {
           <div style="font-size: 2.1rem; font-weight: 900; color: #10b981; letter-spacing: -0.02em;">
             PERFECT!
           </div>
-          <div style="font-size: 0.8rem; color: #6ee7b7; margin-top: 4px;">音调完美一致！自动推进中</div>
+          <div style="font-size: 0.8rem; color: var(--accent-emerald-sub); margin-top: 4px;">音调完美一致！自动推进中</div>
         </div>
         <div v-else-if="evaluationStatus.type === 'pass'">
-          <div style="font-size: 1.8rem; font-weight: 900; color: #34d399;">
+          <div style="font-size: 1.8rem; font-weight: 900; color: var(--accent-green);">
             GOOD!
           </div>
-          <div style="font-size: 0.8rem; color: #a7f3d0; margin-top: 4px;">音准已达标，保持稳定即自动过关</div>
+          <div style="font-size: 0.8rem; color: var(--accent-pass-sub); margin-top: 4px;">音准已达标，保持稳定即自动过关</div>
         </div>
         <div v-else-if="evaluationStatus.type === 'free-perfect'">
           <div style="font-size: 1.85rem; font-weight: 900; color: #10b981;">
             音准精准
           </div>
-          <div style="font-size: 0.8rem; color: #6ee7b7; margin-top: 4px;">位于 ±15 音分理想中心区</div>
+          <div style="font-size: 0.8rem; color: var(--accent-emerald-sub); margin-top: 4px;">位于 ±15 音分理想中心区</div>
         </div>
         <div v-else-if="evaluationStatus.type === 'free-high' || evaluationStatus.type === 'free-low'">
-          <div style="font-size: 1.6rem; font-weight: 800; color: #38bdf8;">
+          <div style="font-size: 1.6rem; font-weight: 800; color: var(--accent-sky);">
             {{ evaluationStatus.type === 'free-high' ? '当前音略偏高' : '当前音略偏低' }}
           </div>
-          <div style="font-size: 0.8rem; color: #bae6fd; margin-top: 4px;">参考下方音分刻度条微调至 0 中心线</div>
+          <div style="font-size: 0.8rem; color: var(--accent-sky-sub); margin-top: 4px;">参考下方音分刻度条微调至 0 中心线</div>
         </div>
         <div v-else-if="evaluationStatus.type === 'wrong'">
           <div style="font-size: 1.55rem; font-weight: 800; color: #ef4444;">偏离目标琴音</div>
-          <div style="font-size: 0.8rem; color: #fca5a5; margin-top: 4px;">请核准乐谱上的音符或升降变音标记</div>
+          <div style="font-size: 0.8rem; color: var(--accent-red-sub); margin-top: 4px;">请核准乐谱上的音符或升降变音标记</div>
         </div>
         <div v-else-if="evaluationStatus.type === 'high' || evaluationStatus.type === 'low'">
-          <div style="font-size: 1.55rem; font-weight: 800; color: #f59e0b;">音名相同但偏差超限</div>
-          <div style="font-size: 0.8rem; color: #fde047; margin-top: 4px;">请微调音高进入 ±{{ PASS_CENTS_TOLERANCE }} 音分安全区</div>
+          <div style="font-size: 1.55rem; font-weight: 800; color: var(--accent-gold);">音名相同但偏差超限</div>
+          <div style="font-size: 0.8rem; color: var(--accent-amber-sub); margin-top: 4px;">请微调音高进入 ±{{ PASS_CENTS_TOLERANCE }} 音分安全区</div>
         </div>
-        <div v-else style="color: #64748b;">
+        <div v-else style="color: var(--text-faint);">
           <div style="font-size: 1.3rem; font-weight: 700;">待侦听声音</div>
           <div style="font-size: 0.78rem; margin-top: 4px;">开启麦克风后弹奏钢琴或演唱</div>
         </div>

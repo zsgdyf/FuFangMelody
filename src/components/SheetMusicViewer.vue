@@ -415,7 +415,7 @@ onUnmounted(() => {
           >
             <ZoomOut :size="15" />
           </button>
-          <span class="font-mono" style="font-size: 0.8rem; color: #38bdf8; min-width: 38px; text-align: center;">
+          <span class="font-mono" style="font-size: 0.8rem; color: var(--accent-sky); min-width: 38px; text-align: center;">
             {{ Math.round(zoomLevel * 100) }}%
           </span>
           <button
@@ -433,13 +433,13 @@ onUnmounted(() => {
     <!-- 原始图片展示区域 -->
     <div
       v-if="showOriginalImage && previewImageUrl"
-      style="margin: 16px 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(6,182,212,0.4); text-align: center; background: rgba(0,0,0,0.5); padding: 12px;"
+      style="margin: 16px 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(6,182,212,0.4); text-align: center; background: var(--surface-inset); padding: 12px;"
     >
       <img :src="previewImageUrl" alt="上传的谱面原图" style="max-height: 320px; max-width: 100%; object-fit: contain;" />
     </div>
 
     <!-- 渲染中加载提示 -->
-    <div v-if="isRendering && !showOriginalImage" style="text-align: center; padding: 40px 0; color: #94a3b8; font-size: 0.9rem;">
+    <div v-if="isRendering && !showOriginalImage" style="text-align: center; padding: 40px 0; color: var(--text-muted); font-size: 0.9rem;">
       正在排版渲染五线谱与音高位置...
     </div>
 
@@ -455,11 +455,11 @@ onUnmounted(() => {
       <div class="jianpu-strip-header">
         <span>
           五线谱音高与简谱实时对照轴 (第 {{ currentNoteIndex + 1 }} / {{ notesSequence.length }} 音) ·
-          <strong style="color: #67e8f9;">点击卡片或五线谱音符均可即时试听与双向定位</strong>
+          <strong style="color: var(--accent-cyan-text);">点击卡片或五线谱音符均可即时试听与双向定位</strong>
         </span>
-        <span style="color: #38bdf8;">
-          当前目标: <strong style="color: #fff; font-size: 1rem;">{{ notesSequence[currentNoteIndex]?.noteName }}</strong>
-          (简谱 <strong style="color: #fde047; font-size: 1.1rem;">{{ notesSequence[currentNoteIndex]?.jianpu }}</strong>)
+        <span style="color: var(--accent-sky);">
+          当前目标: <strong style="color: var(--text-primary); font-size: 1rem;">{{ notesSequence[currentNoteIndex]?.noteName }}</strong>
+          (简谱 <strong style="color: var(--accent-gold-text); font-size: 1.1rem;">{{ notesSequence[currentNoteIndex]?.jianpu }}</strong>)
         </span>
       </div>
 

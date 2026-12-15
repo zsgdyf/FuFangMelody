@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
+    "jszip": "^3.10.1",
     "lucide-vue-next": "^1.0.0",
     "opensheetmusicdisplay": "^2.0.0",
     "pitchy": "^4.1.0",

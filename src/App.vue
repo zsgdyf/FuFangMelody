@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti'
 import { PRESET_SCORES, type ScoreNoteItem } from './utils/sampleScores'
 import { parseSheetMusicFile } from './utils/omrImageParser'
 import { usePitchDetector } from './composables/usePitchDetector'
+import { useTheme } from './composables/useTheme'
 import { isPitchMatch } from './utils/musicTheory'
 import AppHeader from './components/AppHeader.vue'
 import AppAlerts from './components/AppAlerts.vue'
@@ -20,6 +21,9 @@ const MATCH_STABILITY_MS = 160
 const NOTE_COOLDOWN_MS = 380
 /** 错音持续确认时长，防止瞬态泛音误断连击（ms） */
 const WRONG_NOTE_STABILITY_MS = 320
+
+// 0. 深浅色主题管理
+const { theme, toggleTheme } = useTheme()
 
 // 1. 乐谱及状态
 const selectedScoreId = ref(PRESET_SCORES[0].id)
@@ -337,9 +341,11 @@ onUnmounted(() => {
       v-model:mode="mode"
       :selected-score-id="selectedScoreId"
       :is-listening="isListening"
+      :theme="theme"
       @select-score="onScoreSelectChange"
       @file-upload="handleFileUpload"
       @toggle-microphone="toggleMicrophone"
+      @toggle-theme="toggleTheme"
     />
 
     <!-- 弹窗通知与错误提示组件 -->

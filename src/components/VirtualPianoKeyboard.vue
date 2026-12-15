@@ -219,7 +219,7 @@ onUnmounted(() => {
             <ChevronLeft :size="15" />
             <span>低八度</span>
           </button>
-          <span class="font-mono" style="color: #38bdf8; padding: 0 4px;">{{ rangeLabel }}</span>
+          <span class="font-mono" style="color: var(--accent-sky); padding: 0 4px;">{{ rangeLabel }}</span>
           <button
             @click="shiftOctaveUp"
             :disabled="startOctave >= 5"
@@ -244,11 +244,11 @@ onUnmounted(() => {
         <div style="display: flex; align-items: center; gap: 12px;">
           <div style="display: flex; align-items: center; gap: 6px;">
             <span style="width: 10px; height: 10px; border-radius: 50%; background: #06b6d4; display: inline-block; box-shadow: 0 0 8px #06b6d4;"></span>
-            <span style="color: #cbd5e1;">目标键</span>
+            <span style="color: var(--text-secondary);">目标键</span>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
             <span style="width: 10px; height: 10px; border-radius: 50%; background: #10b981; display: inline-block; box-shadow: 0 0 8px #10b981;"></span>
-            <span style="color: #cbd5e1;">实测键</span>
+            <span style="color: var(--text-secondary);">实测键</span>
           </div>
         </div>
       </div>
