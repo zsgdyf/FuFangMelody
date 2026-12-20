@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Upload, Mic, MicOff, Sun, Moon } from 'lucide-vue-next'
+import { Upload, Mic, MicOff, Loader2, Sun, Moon } from 'lucide-vue-next'
 import { PRESET_SCORES } from '../utils/sampleScores'
 import type { ThemeMode } from '../composables/useTheme'
 
@@ -7,6 +7,7 @@ defineProps<{
   selectedScoreId: string
   mode: 'practice' | 'free'
   isListening: boolean
+  isRequestingMic: boolean
   theme: ThemeMode
 }>()
 
@@ -76,6 +77,7 @@ function handleFileUpload(event: Event) {
         <!-- 练习模式切换 -->
         <div class="mode-switch">
           <button
+            type="button"
             @click="emit('update:mode', 'practice')"
             class="mode-btn"
             :class="{ 'active': mode === 'practice' }"
@@ -83,6 +85,7 @@ function handleFileUpload(event: Event) {
             跟练通关
           </button>
           <button
+            type="button"
             @click="emit('update:mode', 'free')"
             class="mode-btn"
             :class="{ 'active': mode === 'free' }"
@@ -93,6 +96,7 @@ function handleFileUpload(event: Event) {
 
         <!-- 深浅色主题切换 -->
         <button
+          type="button"
           @click="emit('toggleTheme')"
           class="btn-secondary theme-toggle-btn"
           :title="theme === 'dark' ? '切换至浅色主题' : '切换至深色主题'"
@@ -105,13 +109,16 @@ function handleFileUpload(event: Event) {
 
         <!-- 麦克风按钮 -->
         <button
+          type="button"
           @click="emit('toggleMicrophone')"
           class="btn-primary"
-          :class="{ 'recording': isListening }"
+          :class="{ 'recording': isListening, 'requesting': isRequestingMic }"
+          :aria-busy="isRequestingMic"
         >
-          <MicOff v-if="isListening" :size="16" />
+          <Loader2 v-if="isRequestingMic" :size="16" class="icon-spin" />
+          <MicOff v-else-if="isListening" :size="16" />
           <Mic v-else :size="16" />
-          <span>{{ isListening ? '停止麦克风监测' : '开启麦克风听音' }}</span>
+          <span>{{ isRequestingMic ? '请求权限中...' : isListening ? '停止麦克风监测' : '开启麦克风听音' }}</span>
         </button>
       </div>
     </div>

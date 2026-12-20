@@ -51,10 +51,12 @@ let notificationTimer: number | null = null
 // 3. 麦克风与音频识别组合（传入当前调号，确保实时简谱与曲目调号一致）
 const {
   isListening,
+  isRequesting,
   volumeRms,
   noiseThreshold,
   currentPitch,
   errorMessage,
+  statusHint,
   startListening,
   stopListening
 } = usePitchDetector(activeKeyFifths)
@@ -319,7 +321,8 @@ function showNotification(msg: string) {
 }
 
 function toggleMicrophone() {
-  if (isListening.value) {
+  // 已开启监听或正在等待系统授权时，再次点击可停止监听或取消挂起的权限请求
+  if (isListening.value || isRequesting.value) {
     stopListening()
   } else {
     startListening()
@@ -341,6 +344,7 @@ onUnmounted(() => {
       v-model:mode="mode"
       :selected-score-id="selectedScoreId"
       :is-listening="isListening"
+      :is-requesting-mic="isRequesting"
       :theme="theme"
       @select-score="onScoreSelectChange"
       @file-upload="handleFileUpload"
@@ -351,8 +355,10 @@ onUnmounted(() => {
     <!-- 弹窗通知与错误提示组件 -->
     <AppAlerts
       :notification-message="notificationMessage"
+      :hint-message="statusHint"
       :error-message="errorMessage"
       @close-notification="notificationMessage = null"
+      @close-hint="statusHint = null"
       @close-error="errorMessage = null"
     />
 
